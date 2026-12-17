@@ -1,0 +1,14 @@
+# Minimal starting point. Copy to ~/.config/homebase/config.toml and edit.
+
+daily_todos = ["Daily reflection"]
+
+[schedule]
+monday    = { kind = "lift", name = "Full body" }
+wednesday = { kind = "run",  name = "Easy run" }
+friday    = { kind = "lift", name = "Full body" }
+
+[habits]
+lift       = { type = "check", label = "Lift" }
+run        = { type = "check", label = "Run" }
+water      = { type = "count", label = "Glasses of water" }
+reflection = { type = "text",  label = "Reflection" }

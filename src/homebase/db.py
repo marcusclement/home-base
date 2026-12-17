@@ -33,6 +33,16 @@ CREATE TABLE IF NOT EXISTS runs (
     ok          INTEGER NOT NULL,
     error       TEXT
 );
+
+-- One row per habit per day. value holds checks (0/1) and counts; text holds reflections.
+CREATE TABLE IF NOT EXISTS habit_log (
+    day        TEXT NOT NULL,
+    habit      TEXT NOT NULL,
+    value      INTEGER,
+    text       TEXT,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (day, habit)
+);
 """
 
 
@@ -100,3 +110,31 @@ class Store:
             "SELECT started_at FROM runs WHERE source = ? AND ok = 1 ORDER BY id DESC LIMIT 1", (source,)
         ).fetchone()
         return row["started_at"] if row else None
+
+    # ---- habits ----
+
+    def set_habit(self, day: str, habit: str, value: int | None = None, text: str | None = None,
+                  overwrite: bool = True) -> bool:
+        """Returns True if a row was written. With overwrite=False an existing entry is kept."""
+        conflict = "DO UPDATE SET value = excluded.value, text = excluded.text, updated_at = excluded.updated_at"
+        with self.conn:
+            cur = self.conn.execute(
+                f"""INSERT INTO habit_log (day, habit, value, text, updated_at) VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT (day, habit) {conflict if overwrite else 'DO NOTHING'}""",
+                (day, habit, value, text, now_iso()),
+            )
+        return cur.rowcount > 0
+
+    def habits_for_day(self, day: str) -> dict[str, dict]:
+        rows = self.conn.execute("SELECT habit, value, text FROM habit_log WHERE day = ?", (day,))
+        return {r["habit"]: {"value": r["value"], "text": r["text"]} for r in rows}
+
+    def habit_range(self, start: str, end: str) -> dict[str, dict[str, int | None]]:
+        """{day: {habit: value}} for start <= day <= end."""
+        out: dict[str, dict[str, int | None]] = {}
+        rows = self.conn.execute(
+            "SELECT day, habit, value FROM habit_log WHERE day BETWEEN ? AND ?", (start, end)
+        )
+        for r in rows:
+            out.setdefault(r["day"], {})[r["habit"]] = r["value"]
+        return out

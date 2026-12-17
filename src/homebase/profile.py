@@ -1,0 +1,99 @@
+"""Your personal setup: daily todos, weekly workout schedule and habits to track.
+
+Loaded from $HOMEBASE_CONFIG or ~/.config/homebase/config.toml. With no file, a small
+default profile is used. See examples/ for a full config.
+"""
+
+import os
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from homebase.config import CONFIG_DIR
+
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+HABIT_TYPES = {"check", "count", "text", "auto"}
+
+
+class ConfigError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Workout:
+    kind: str  # "lift", "run" or "rest"
+    name: str
+    detail: str = ""
+
+
+@dataclass(frozen=True)
+class Habit:
+    key: str
+    type: str
+    label: str
+    optional: bool = False  # a day without it is not a miss
+    source: str | None = None  # for type "auto", e.g. "whoop"
+    min: float | None = None  # for type "auto": threshold that counts as done
+
+
+@dataclass(frozen=True)
+class Profile:
+    daily_todos: list[str] = field(default_factory=list)
+    schedule: dict[str, Workout] = field(default_factory=dict)  # weekday name -> workout
+    habits: list[Habit] = field(default_factory=list)
+
+    def workout_for(self, weekday: int) -> Workout:
+        """weekday: 0 = Monday, like datetime.weekday()."""
+        return self.schedule.get(WEEKDAYS[weekday], Workout("rest", "Rest"))
+
+    def habit(self, key: str) -> Habit | None:
+        return next((h for h in self.habits if h.key == key), None)
+
+
+DEFAULT_TOML = """
+daily_todos = ["Daily reflection"]
+
+[habits]
+sleep      = { type = "auto", source = "whoop", min = 70, label = "😴 Good sleep" }
+reflection = { type = "text", label = "📝 Reflection" }
+"""
+
+
+def config_path() -> Path:
+    return Path(os.environ.get("HOMEBASE_CONFIG", CONFIG_DIR / "config.toml"))
+
+
+def load_profile(path: Path | None = None) -> Profile:
+    path = path or config_path()
+    if path.is_file():
+        with path.open("rb") as f:
+            return parse_profile(tomllib.load(f), source=str(path))
+    return parse_profile(tomllib.loads(DEFAULT_TOML), source="defaults")
+
+
+def parse_profile(raw: dict, source: str = "config") -> Profile:
+    """Validate a parsed TOML dict. Errors name the file and key so they are easy to fix."""
+    todos = raw.get("daily_todos", [])
+    if not isinstance(todos, list) or not all(isinstance(t, str) for t in todos):
+        raise ConfigError(f"{source}: daily_todos must be a list of strings")
+
+    schedule = {}
+    for day, entry in raw.get("schedule", {}).items():
+        if day not in WEEKDAYS:
+            raise ConfigError(f"{source}: schedule.{day} is not a weekday name")
+        if entry.get("kind") not in {"lift", "run", "rest"}:
+            raise ConfigError(f"{source}: schedule.{day}.kind must be lift, run or rest")
+        schedule[day] = Workout(entry["kind"], entry.get("name", entry["kind"].title()),
+                                entry.get("detail", ""))
+
+    habits = []
+    for key, entry in raw.get("habits", {}).items():
+        htype = entry.get("type")
+        if htype not in HABIT_TYPES:
+            raise ConfigError(f"{source}: habits.{key}.type must be one of {sorted(HABIT_TYPES)}")
+        if htype == "auto" and not entry.get("source"):
+            raise ConfigError(f"{source}: habits.{key} is type auto but has no source")
+        habits.append(Habit(key, htype, entry.get("label", key.replace("_", " ").title()),
+                            bool(entry.get("optional", False)), entry.get("source"), entry.get("min")))
+
+    return Profile(todos, schedule, habits)

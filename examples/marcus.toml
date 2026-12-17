@@ -1,0 +1,23 @@
+# My personal Home Base config. Copy to ~/.config/homebase/config.toml to use.
+
+daily_todos = ["💻 1 hour project time", "📝 Daily reflection"]
+
+[schedule]
+monday    = { kind = "lift", name = "🏋️ Upper", detail = "Incline Smith Press · Lat Pulldown · Chest Supported Row · Lat Raises · Incline DB Curls" }
+tuesday   = { kind = "lift", name = "⚡ Lower", detail = "Trap Bar Deadlift · Box Jumps · Split Squat Jumps · Explosive Calf Raises · Abs" }
+wednesday = { kind = "run",  name = "🏃 Run" }
+thursday  = { kind = "lift", name = "💪 Push", detail = "Flat DB/Machine Press · Pec Deck · Shoulder Press · Tricep Ext. · Rope Pushdowns" }
+friday    = { kind = "lift", name = "🔙 Pull", detail = "Weighted Pull-Ups · T-Bar Row · Rear Delt Fly · Hammer Curls · Preacher Curls" }
+saturday  = { kind = "lift", name = "🦵 Legs", detail = "Hack Squat · RDL · Leg Extension · Hamstring Curl · Calf Raises" }
+sunday    = { kind = "run",  name = "🏃 Run" }
+
+# Types: check (done or not), count (log as many as you want), text, auto (from a data source).
+# optional = true means a day without it is not counted as a miss.
+[habits]
+project    = { type = "check", label = "💻 Project time" }
+lift       = { type = "check", label = "💪 Lift" }
+run        = { type = "check", label = "🏃 Run" }
+mobility   = { type = "check", label = "🧘 Mobility", optional = true }
+meals      = { type = "count", label = "🥗 Whole food meals" }
+sleep      = { type = "auto",  label = "😴 Good sleep", source = "whoop", min = 70 }
+reflection = { type = "text",  label = "📝 Reflection" }
