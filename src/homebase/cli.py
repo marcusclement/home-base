@@ -31,7 +31,7 @@ def cmd_render(args) -> int:
         print(f"Render failed: {e}", file=sys.stderr)
         return 1
     for w in warnings:
-        print(f"warning: {w}", file=sys.stderr)
+        print(f"warning: {w}")  # stdout, so the Obsidian hook can count them
     print(f"Updated {settings.home_note}")
     return 0
 
