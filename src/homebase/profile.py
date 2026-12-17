@@ -41,6 +41,8 @@ class Profile:
     daily_todos: list[str] = field(default_factory=list)
     schedule: dict[str, Workout] = field(default_factory=dict)  # weekday name -> workout
     habits: list[Habit] = field(default_factory=list)
+    goals: str = ""  # markdown, shown as-is in the Goals section
+    reflections_folder: str = "Reflections"
 
     def workout_for(self, weekday: int) -> Workout:
         """weekday: 0 = Monday, like datetime.weekday()."""
@@ -48,6 +50,19 @@ class Profile:
 
     def habit(self, key: str) -> Habit | None:
         return next((h for h in self.habits if h.key == key), None)
+
+    def is_expected(self, habit: Habit, weekday: int) -> bool:
+        """Does a missing entry count as a miss on this weekday?
+
+        A habit whose key matches a workout kind ("lift", "run") is only expected on days
+        scheduled for that kind, so a lift on a run day is a bonus, never a miss.
+        """
+        if habit.optional or habit.type == "text":
+            return False
+        kinds = {w.kind for w in self.schedule.values()}
+        if habit.key in kinds:
+            return self.workout_for(weekday).kind == habit.key
+        return True
 
 
 DEFAULT_TOML = """
@@ -96,4 +111,8 @@ def parse_profile(raw: dict, source: str = "config") -> Profile:
         habits.append(Habit(key, htype, entry.get("label", key.replace("_", " ").title()),
                             bool(entry.get("optional", False)), entry.get("source"), entry.get("min")))
 
-    return Profile(todos, schedule, habits)
+    goals = raw.get("goals", "")
+    if not isinstance(goals, str):
+        raise ConfigError(f"{source}: goals must be a string (use triple quotes for markdown)")
+    return Profile(todos, schedule, habits, goals.strip("\n"),
+                   raw.get("reflections_folder", "Reflections"))

@@ -1,8 +1,11 @@
-"""Run a sync for each source, record the result, and re-render the vault note.
+"""Fetch new data from each source into SQLite and record the result.
+
+Sync never touches the vault, so it can run from launchd without Full Disk Access.
+The note is written by `homebase render` (see note.py), which shows the last run's
+error as a warning, so failures are visible in Obsidian.
 
 Each run writes one JSON line to the log and one row to the runs table, success or not.
-A failing source never stops the others, and a failed fetch still re-renders the note
-with the last good data plus a warning, so failures are visible in Obsidian.
+A failing source never stops the others.
 """
 
 import json
@@ -12,8 +15,7 @@ from dataclasses import asdict, dataclass
 from homebase import http
 from homebase.config import Settings
 from homebase.db import Store, now_iso
-from homebase.render import MissingMarkers, whoop_section, write_section
-from homebase.sources.whoop import WhoopClient, default_start, local_day
+from homebase.sources.whoop import WhoopClient, default_start
 from homebase.tokens import TokenStore
 
 
@@ -24,7 +26,6 @@ class RunResult:
     duration_ms: int
     records: int
     error: str | None
-    render_error: str | None = None
 
 
 def sync_whoop(settings: Settings, store: Store, tokens: TokenStore) -> RunResult:
@@ -46,24 +47,7 @@ def sync_whoop(settings: Settings, store: Store, tokens: TokenStore) -> RunResul
 
     duration_ms = int((time.monotonic() - t0) * 1000)
     store.log_run("whoop", started_at, duration_ms, records, error)
-    result = RunResult("whoop", started_at, duration_ms, records, error)
-    result.render_error = render_whoop(settings, store, error)
-    return result
-
-
-def render_whoop(settings: Settings, store: Store, error: str | None) -> str | None:
-    if not settings.home_note:
-        return "HOMEBASE_VAULT not set"
-    sleep = store.latest("whoop", "sleep", {"nap": 0})
-    recovery = store.latest("whoop", "recovery", {"sleep_id": sleep["id"]}) if sleep else None
-    day = local_day(sleep["end"], sleep.get("timezone_offset")) if sleep else None
-    try:
-        write_section(settings.home_note, "whoop", whoop_section(sleep, recovery, day, error=error))
-    except (OSError, MissingMarkers) as e:
-        # PermissionError here usually means macOS privacy protection: the running
-        # interpreter needs Full Disk Access to write into ~/Documents.
-        return f"{type(e).__name__}: {e}"
-    return None
+    return RunResult("whoop", started_at, duration_ms, records, error)
 
 
 SOURCES = {"whoop": sync_whoop}

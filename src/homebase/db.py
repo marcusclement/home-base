@@ -43,6 +43,17 @@ CREATE TABLE IF NOT EXISTS habit_log (
     updated_at TEXT NOT NULL,
     PRIMARY KEY (day, habit)
 );
+
+-- What the last render showed in the note, per habit. Comparing the note against this
+-- tells us which values you changed in Obsidian (those win) and which you did not
+-- (the database wins, so edits from the CLI or web app are not overwritten).
+CREATE TABLE IF NOT EXISTS rendered (
+    day   TEXT NOT NULL,
+    habit TEXT NOT NULL,
+    value INTEGER,
+    text  TEXT,
+    PRIMARY KEY (day, habit)
+);
 """
 
 
@@ -105,6 +116,19 @@ class Store:
                 (source, started_at, duration_ms, records, int(error is None), error),
             )
 
+    def last_run(self, source: str) -> dict | None:
+        row = self.conn.execute(
+            "SELECT started_at, ok, error FROM runs WHERE source = ? ORDER BY id DESC LIMIT 1", (source,)
+        ).fetchone()
+        return dict(row) if row else None
+
+    def records_between(self, source: str, kind: str, start: str, end: str) -> list[tuple[str, dict]]:
+        rows = self.conn.execute(
+            "SELECT day, data FROM records WHERE source = ? AND kind = ? AND day BETWEEN ? AND ? ORDER BY day",
+            (source, kind, start, end),
+        )
+        return [(r["day"], json.loads(r["data"])) for r in rows]
+
     def last_success(self, source: str) -> str | None:
         row = self.conn.execute(
             "SELECT started_at FROM runs WHERE source = ? AND ok = 1 ORDER BY id DESC LIMIT 1", (source,)
@@ -138,3 +162,15 @@ class Store:
         for r in rows:
             out.setdefault(r["day"], {})[r["habit"]] = r["value"]
         return out
+
+    def set_rendered(self, day: str, shown: dict[str, tuple[int | None, str | None]]) -> None:
+        with self.conn:
+            self.conn.execute("DELETE FROM rendered WHERE day = ?", (day,))
+            self.conn.executemany(
+                "INSERT INTO rendered (day, habit, value, text) VALUES (?, ?, ?, ?)",
+                [(day, k, v, t) for k, (v, t) in shown.items()],
+            )
+
+    def get_rendered(self, day: str) -> dict[str, tuple[int | None, str | None]]:
+        rows = self.conn.execute("SELECT habit, value, text FROM rendered WHERE day = ?", (day,))
+        return {r["habit"]: (r["value"], r["text"]) for r in rows}

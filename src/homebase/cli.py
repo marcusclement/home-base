@@ -10,6 +10,7 @@ from homebase import sync
 from homebase.config import load_settings
 from homebase.db import Store
 from homebase.importers import import_habit_history
+from homebase.note import render
 from homebase.profile import ConfigError, config_path, load_profile
 from homebase.tokens import TokenStore
 
@@ -18,6 +19,21 @@ def cmd_sync(args) -> int:
     settings = load_settings()
     results = sync.run(settings, args.source or list(sync.SOURCES))
     return 0 if all(r.error is None for r in results) else 1
+
+
+def cmd_render(args) -> int:
+    settings = load_settings()
+    if args.sync:
+        sync.run(settings, list(sync.SOURCES))
+    try:
+        warnings = render(settings, load_profile(), Store(settings.db_path))
+    except (ConfigError, RuntimeError, OSError) as e:
+        print(f"Render failed: {e}", file=sys.stderr)
+        return 1
+    for w in warnings:
+        print(f"warning: {w}", file=sys.stderr)
+    print(f"Updated {settings.home_note}")
+    return 0
 
 
 def cmd_status(args) -> int:
@@ -104,9 +120,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="homebase")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("sync", help="Fetch new data and update the vault note")
+    p = sub.add_parser("sync", help="Fetch new data into the local database")
     p.add_argument("--source", action="append", choices=list(sync.SOURCES))
     p.set_defaults(func=cmd_sync)
+
+    p = sub.add_parser("render", help="Save what you entered in the note, then write today's note")
+    p.add_argument("--sync", action="store_true", help="Fetch new data first")
+    p.set_defaults(func=cmd_render)
 
     p = sub.add_parser("status", help="Show last successful sync per source")
     p.set_defaults(func=cmd_status)

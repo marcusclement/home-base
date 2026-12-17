@@ -1,22 +1,9 @@
-"""Render synced data into Obsidian notes.
-
-Only the text between a section's markers is replaced, so everything else in the note
-(your todos, goals, edits) is left alone:
-
-    <!-- homebase:whoop:start -->
-    ...generated...
-    <!-- homebase:whoop:end -->
-"""
+"""Rendering helpers: safe file writes and the WHOOP sleep table."""
 
 import os
-import re
 import tempfile
 from datetime import date
 from pathlib import Path
-
-
-class MissingMarkers(Exception):
-    pass
 
 
 def atomic_write(path: Path, text: str) -> None:
@@ -33,22 +20,6 @@ def atomic_write(path: Path, text: str) -> None:
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
-
-
-def replace_section(text: str, name: str, body: str) -> str:
-    pattern = re.compile(
-        rf"(<!-- homebase:{name}:start -->\n).*?(\n<!-- homebase:{name}:end -->)", re.DOTALL
-    )
-    if not pattern.search(text):
-        raise MissingMarkers(f"No <!-- homebase:{name}:start/end --> markers found")
-    return pattern.sub(lambda m: m.group(1) + body + m.group(2), text, count=1)
-
-
-def write_section(path: Path, name: str, body: str) -> None:
-    text = path.read_text(encoding="utf-8")
-    updated = replace_section(text, name, body)
-    if updated != text:
-        atomic_write(path, updated)
 
 
 def _fmt_ms(ms: int) -> str:

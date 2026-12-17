@@ -1,6 +1,15 @@
 # My personal Home Base config. Copy to ~/.config/homebase/config.toml to use.
 
-daily_todos = ["💻 1 hour project time", "📝 Daily reflection"]
+# Extra todos shown every day but not tracked as habits. Tracked items live under [habits].
+daily_todos = []
+
+# Shown as-is in the Goals section
+goals = """
+> [!success] Long Term Goals
+> - [ ] Run a marathon
+> - [ ] Bench 275 lbs
+> - [ ] Get to 170 lbs BW lean
+"""
 
 [schedule]
 monday    = { kind = "lift", name = "🏋️ Upper", detail = "Incline Smith Press · Lat Pulldown · Chest Supported Row · Lat Raises · Incline DB Curls" }
@@ -14,7 +23,7 @@ sunday    = { kind = "run",  name = "🏃 Run" }
 # Types: check (done or not), count (log as many as you want), text, auto (from a data source).
 # optional = true means a day without it is not counted as a miss.
 [habits]
-project    = { type = "check", label = "💻 Project time" }
+project    = { type = "check", label = "💻 1 hour project time" }
 lift       = { type = "check", label = "💪 Lift" }
 run        = { type = "check", label = "🏃 Run" }
 mobility   = { type = "check", label = "🧘 Mobility", optional = true }

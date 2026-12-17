@@ -1,14 +1,54 @@
 # Home Base
 
-A personal health and productivity dashboard. It syncs WHOOP, Strava and Google Calendar data into an Obsidian vault, and (in progress) serves the same data through a local web app and an MCP server for Claude.
+A personal health and productivity dashboard. It syncs WHOOP data (Strava and Google Calendar next) into a local database, tracks daily habits, and writes a daily note into an Obsidian vault. A local web app and an MCP server for Claude are in progress.
 
-## Status
+## How it works
 
-Early. The `scripts/` folder holds the original sync scripts as they ran in my vault. They are being refactored into an installable Python package with a FastAPI web app, so anyone can point it at their own vault.
+```
+WHOOP API ─► homebase sync ─► SQLite (~/.local/share/homebase)
+                                 │
+Obsidian note ◄─ homebase render ┘   reads your checkboxes first, then writes today's note
+```
 
-## Setup (current scripts)
+- `sync` only talks to APIs and the database, so it can run in the background without access to your vault.
+- `render` saves what you checked, counted or wrote in the note, then writes a fresh note for today. Only values you changed in Obsidian are saved, so entries made from the CLI are never overwritten by a stale note.
+- Your todos, workout schedule and habits come from `~/.config/homebase/config.toml`.
 
-1. Copy `.env.example` to `.env` and fill in your API credentials and vault path.
-2. Run `scripts/whoop_sync.sh`.
+## Setup
 
-Secrets live only in `.env`, which is gitignored.
+```bash
+python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+cp .env.example .env                                     # vault path and API credentials
+mkdir -p ~/.config/homebase
+cp examples/config.example.toml ~/.config/homebase/config.toml
+homebase auth set-token whoop                            # paste your WHOOP refresh token
+homebase sync && homebase render
+```
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `homebase sync` | Fetch new data into the database |
+| `homebase render [--sync]` | Save your note entries, then write today's note |
+| `homebase log meals +1` | Log a habit: `true`/`false`, a number, `+N`, or text |
+| `homebase config` | Validate and show your config |
+| `homebase status` | Last successful sync per source |
+| `homebase import-habits <file>` | Import an old Habit History.md table |
+
+## Habit types
+
+| Type | In the note | Example |
+| --- | --- | --- |
+| `check` | Checkbox | Lift, project time |
+| `count` | `Label: N` line you edit | Whole food meals |
+| `text` | Its own section, also saved to `Reflections/YYYY-MM-DD.md` | Daily reflection |
+| `auto` | Filled from a data source | Good sleep from WHOOP |
+
+A habit named after a workout kind (`lift`, `run`) only counts as missed on days scheduled for it. `optional = true` habits never count as missed.
+
+## Development
+
+```bash
+.venv/bin/pytest && .venv/bin/ruff check src tests
+```
