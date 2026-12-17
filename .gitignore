@@ -1,0 +1,25 @@
+# Secrets
+.env
+*.token
+*_refresh_token
+.anthropic_api_key
+
+# Local data
+*.db
+*.sqlite
+data/
+logs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
