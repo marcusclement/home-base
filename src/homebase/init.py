@@ -27,7 +27,9 @@ APP_HELP = {
               "Authorization Callback Domain to 127.0.0.1. The redirect URL used is:",
     "google": "In Google Cloud Console, enable the Google Calendar API and create an OAuth\n"
               "client of type Desktop app. Set the app to In production, or Google signs you\n"
-              "out every 7 days. Desktop clients accept this redirect without registering it:",
+              "out every 7 days. Publishing needs a home page and privacy policy link on the\n"
+              "Branding page; this repo and its PRIVACY.md work. Desktop clients accept this\n"
+              "redirect without registering it:",
 }
 ENV_KEYS = {"whoop": ("WHOOP_CLIENT_ID", "WHOOP_CLIENT_SECRET"),
             "strava": ("STRAVA_CLIENT_ID", "STRAVA_CLIENT_SECRET"),

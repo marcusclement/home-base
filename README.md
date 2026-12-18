@@ -49,7 +49,7 @@ python3 -m venv .venv && .venv/bin/pip install -e .
 Each source needs your own free developer app, so your data goes from its API straight to your machine:
 - **WHOOP:** create an app at [developer-dashboard.whoop.com](https://developer-dashboard.whoop.com) with the `read:sleep`, `read:recovery` and `read:cycles` scopes, and the redirect URL `http://127.0.0.1:8723/callback`.
 - **Strava:** create an app at [strava.com/settings/api](https://www.strava.com/settings/api) with `127.0.0.1` as the Authorization Callback Domain.
-- **Google Calendar (optional):** in [Google Cloud Console](https://console.cloud.google.com), create a project, enable the Google Calendar API, set up the OAuth consent screen with the `calendar.readonly` scope, and create an OAuth client of type **Desktop app**. Then set the app's publishing status to **In production**: in Testing mode Google ends your login every 7 days. Google will warn that the app is unverified when you log in, which is expected for an app only you use.
+- **Google Calendar (optional):** in [Google Cloud Console](https://console.cloud.google.com), create a project, enable the Google Calendar API, set up the OAuth consent screen with the `calendar.readonly` scope, and create an OAuth client of type **Desktop app**. Then set the app's publishing status to **In production**: in Testing mode Google ends your login every 7 days. Google only enables Publish once the Branding page has a home page and privacy policy link: this repo's URL and [PRIVACY.md](PRIVACY.md) work, with `github.com` as the authorized domain. Google will warn that the app is unverified when you log in, which is expected for an app only you use.
 
 To log in again later, run `homebase auth whoop`, `strava` or `google`. Then:
 
