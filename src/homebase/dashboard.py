@@ -154,12 +154,17 @@ def calendar_connected(store: Store) -> bool:
 
 # ---- WHOOP ----
 
-def whoop_summary(store: Store) -> dict:
-    """Latest night of sleep plus its recovery, and the last sync error if any."""
+def whoop_summary(store: Store, day: date | None = None) -> dict:
+    """A night of sleep plus its recovery, and the last sync error if any.
+
+    With no day, the newest night. With a day, the night that ended that morning,
+    or no sleep if that night is missing: never another night's data."""
     last = store.last_run("whoop")
     out: dict = {"error": last["error"] if last and not last["ok"] else None, "sleep": None}
-    sleep = store.latest("whoop", "sleep", {"nap": 0})
+    sleep = store.latest("whoop", "sleep", {"nap": 0}, until=day.isoformat() if day else None)
     if not sleep:
+        return out
+    if day and local_day(sleep["end"], sleep.get("timezone_offset")) != day.isoformat():
         return out
     recovery = store.latest("whoop", "recovery", {"sleep_id": sleep["id"]})
     score = sleep.get("score") or {}

@@ -148,9 +148,12 @@ function renderGrid() {
 
 function renderSleep() {
   const { sleep, error } = state.whoop;
-  $("sleep-day").textContent = sleep ? (sleep.day === state.today ? "Last night" : `From ${shortDay(sleep.day)}`) : "";
+  const viewing = state.day.day;
+  $("sleep-day").textContent = sleep ? (sleep.day === viewing ? "Last night" : `From ${shortDay(sleep.day)}`) : "";
   if (!sleep) {
-    $("sleep").innerHTML = `<p class="empty">${error ? `WHOOP sync failed: ${esc(error)}` : "No WHOOP data yet."}</p>`;
+    const msg = viewing !== state.today ? "No WHOOP data for this night."
+      : error ? `WHOOP sync failed: ${esc(error)}` : "No WHOOP data yet.";
+    $("sleep").innerHTML = `<p class="empty">${msg}</p>`;
     return;
   }
   const stat = (v, k, cls) => `<div class="stat ${cls}"><div class="v">${v}</div><div class="k">${k}</div></div>`;

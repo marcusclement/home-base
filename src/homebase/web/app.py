@@ -72,7 +72,7 @@ def create_app(settings: Settings | None = None, profile_loader=load_profile,
         return {
             "today": today.isoformat(),
             "day": dashboard.day_view(p, s, day),
-            "whoop": dashboard.whoop_summary(s),
+            "whoop": dashboard.whoop_summary(s, day if day < today else None),
             "activities": dashboard.activities(p, s, today),
             "grid": dashboard.grid(p, s, today),
             "goals": dashboard.goals(p),

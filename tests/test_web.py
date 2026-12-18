@@ -118,3 +118,27 @@ def test_partner_logos_are_served_and_page_revalidates(client):
         r = c.get(f"/static/brand/{name}.svg")
         assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg")
     assert c.get("/").headers["cache-control"] == "no-cache"
+
+
+def test_past_day_shows_that_nights_sleep(tmp_path):
+    from homebase.demo import demo_profile, seed
+
+    seed(tmp_path)
+    settings = Settings(vault=None, data_dir=tmp_path, whoop_client_id="", whoop_client_secret="")
+    c = TestClient(create_app(settings, profile_loader=demo_profile, render_note=False, demo=True),
+                   base_url="http://127.0.0.1")
+    today = date.today()
+    seen = {}
+    for back in range(3):
+        day = (today - timedelta(days=back)).isoformat()
+        sleep = c.get("/api/dashboard", params={"day": day}).json()["whoop"]["sleep"]
+        assert sleep["day"] == day
+        seen[day] = sleep["performance"]
+    assert len(set(seen.values())) > 1  # different nights, not today's night three times
+
+    store = Store(tmp_path / "homebase.db")
+    with store.conn:
+        store.conn.execute("DELETE FROM records WHERE kind = 'sleep' AND day = ?",
+                           ((today - timedelta(days=1)).isoformat(),))
+    yesterday = (today - timedelta(days=1)).isoformat()
+    assert c.get("/api/dashboard", params={"day": yesterday}).json()["whoop"]["sleep"] is None

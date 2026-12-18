@@ -105,7 +105,8 @@ def build_server(settings: Settings | None = None, profile_loader=load_profile,
         p, s = profile(), store()
         events = dashboard.events_for(s, d) if dashboard.calendar_connected(s) else None
         return {"day": dashboard.day_view(p, s, d), "events": events,
-                "whoop": dashboard.whoop_summary(s), "goals": dashboard.goals(p),
+                "whoop": dashboard.whoop_summary(s, d if d < date.today() else None),
+                "goals": dashboard.goals(p),
                 "briefing": s.get_briefing(d.isoformat())}
 
     @server.tool(annotations=READ)

@@ -106,9 +106,14 @@ class Store:
             )
         return len(rows)
 
-    def latest(self, source: str, kind: str, where_json: dict | None = None) -> dict | None:
+    def latest(self, source: str, kind: str, where_json: dict | None = None,
+               until: str | None = None) -> dict | None:
+        """Newest record, optionally only from days on or before `until` (YYYY-MM-DD)."""
         sql = "SELECT data FROM records WHERE source = ? AND kind = ?"
         params: list = [source, kind]
+        if until:
+            sql += " AND day <= ?"
+            params.append(until)
         for key, value in (where_json or {}).items():
             sql += f" AND json_extract(data, '$.{key}') = ?"
             params.append(value)
