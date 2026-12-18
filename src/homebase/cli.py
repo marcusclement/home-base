@@ -68,6 +68,29 @@ def cmd_serve(args) -> int:
     return 0
 
 
+def cmd_demo(args) -> int:
+    import tempfile
+
+    import uvicorn
+
+    from homebase.config import Settings
+    from homebase.demo import demo_profile, seed
+    from homebase.web.app import create_app
+
+    data_dir = Path(tempfile.mkdtemp(prefix="homebase-demo-"))
+    seed(data_dir)
+    settings = Settings(vault=None, data_dir=data_dir, whoop_client_id="", whoop_client_secret="")
+    app = create_app(settings, profile_loader=demo_profile, render_note=False, demo=True)
+    url = f"http://127.0.0.1:{args.port}"
+    print(f"Demo with made-up data at {url} (Ctrl+C to stop). Data: {data_dir}")
+    if args.open:
+        import threading
+        import webbrowser
+        threading.Timer(1.0, webbrowser.open, [url]).start()
+    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+    return 0
+
+
 def cmd_mcp(args) -> int:
     from homebase.mcp_server import main as run_mcp  # imported here so other commands start fast
 
@@ -173,6 +196,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--open", action="store_true", help="Open it in your browser")
     p.set_defaults(func=cmd_serve)
+
+    p = sub.add_parser("demo", help="Try the dashboard with made-up data (touches nothing real)")
+    p.add_argument("--port", type=int, default=8766)
+    p.add_argument("--open", action="store_true", help="Open it in your browser")
+    p.set_defaults(func=cmd_demo)
 
     p = sub.add_parser("mcp", help="Run the MCP server over stdio (for Claude Code / Desktop)")
     p.set_defaults(func=cmd_mcp)

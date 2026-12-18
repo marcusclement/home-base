@@ -94,3 +94,17 @@ def test_page_served(client):
     c, _ = client
     assert "Home Base" in c.get("/").text
     assert c.get("/static/app.js").status_code == 200
+
+
+def test_demo_data_fills_the_dashboard(tmp_path):
+    from homebase.demo import demo_profile, seed
+
+    seed(tmp_path)
+    settings = Settings(vault=None, data_dir=tmp_path, whoop_client_id="", whoop_client_secret="")
+    c = TestClient(create_app(settings, profile_loader=demo_profile, render_note=False, demo=True),
+                   base_url="http://127.0.0.1")
+    data = c.get("/api/dashboard").json()
+    assert data["whoop"]["sleep"]["performance"] > 0
+    assert data["activities"] and len(data["grid"]) == 7
+    assert any(c["state"] == "done" for h in data["grid"] for c in h["cells"])
+    assert c.post("/api/sync", json={}).json()["results"] == []  # demo never syncs

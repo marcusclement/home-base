@@ -33,7 +33,7 @@ class HabitUpdate(BaseModel):
 
 
 def create_app(settings: Settings | None = None, profile_loader=load_profile,
-               render_note: bool = True) -> FastAPI:
+               render_note: bool = True, demo: bool = False) -> FastAPI:
     settings = settings or load_settings()
     app = FastAPI(title="Home Base", docs_url=None, redoc_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
@@ -80,6 +80,8 @@ def create_app(settings: Settings | None = None, profile_loader=load_profile,
 
     @app.post("/api/sync")
     def run_sync() -> dict:
+        if demo:  # never reach the real APIs or Keychain tokens from demo data
+            return {"results": [], "note": {"ok": True, "skipped": True}}
         return actions.sync_now(settings, profile(), store(), list(sync.SOURCES), render_note)
 
     @app.get("/")

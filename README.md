@@ -1,15 +1,28 @@
 # Home Base
 
-A personal health and productivity dashboard. It syncs WHOOP and Strava data (Google Calendar next) into a local database, tracks daily habits, and writes a daily note into an Obsidian vault. It also serves the same data as a local web dashboard. An MCP server for Claude is next.
+[![CI](https://github.com/marcusclement/home-base/actions/workflows/ci.yml/badge.svg)](https://github.com/marcusclement/home-base/actions/workflows/ci.yml)
+
+A personal health and productivity dashboard. It syncs WHOOP and Strava data into a local database, tracks daily habits, and shows them in three places: a daily note in your Obsidian vault, a local web dashboard, and an MCP server so Claude can read and log them.
+
+![Demo: checking off a workout, adding meals and looking back a day in the web dashboard](docs/demo.gif)
+
+*Made-up data from `homebase demo`.*
 
 ## How it works
 
-```
-WHOOP, Strava ─► homebase sync ─► SQLite (~/.local/share/homebase)
-                                 │
-Obsidian note ◄─ homebase render ┤   reads your checkboxes first, then writes today's note
-Web dashboard ◄─ homebase serve  ┤   http://127.0.0.1:8765, edits re-render the note
-Claude        ◄─ homebase mcp    ┘   stdio MCP server, same data and rules
+```mermaid
+flowchart LR
+    whoop[WHOOP API] --> sync
+    strava[Strava API] --> sync
+    launchd([launchd, every 3h]) -.-> sync
+    sync[homebase sync] --> db[(SQLite)]
+    db --> render[homebase render]
+    db --> serve[homebase serve]
+    db --> mcp[homebase mcp]
+    templater([Obsidian Templater hook]) -.-> render
+    render <--> note[Obsidian daily note]
+    serve <--> web[Web dashboard<br/>127.0.0.1:8765]
+    mcp <--> claude[Claude Code / Desktop]
 ```
 
 - `sync` only talks to APIs and the database, so it can run in the background without access to your vault.
@@ -37,6 +50,7 @@ homebase schedule install                                # background sync every
 | `homebase render [--sync]` | Save your note entries, then write today's note |
 | `homebase render --save-only` | Save note entries without rewriting the note |
 | `homebase serve [--open]` | Web dashboard on 127.0.0.1:8765 |
+| `homebase demo [--open]` | Dashboard with made-up data on 127.0.0.1:8766. Touches nothing real |
 | `homebase mcp` | MCP server over stdio, for Claude Code and Claude Desktop |
 | `homebase log meals +1` | Log a habit: `true`/`false`, a number, `+N`, or text |
 | `homebase config` | Validate and show your config |
@@ -117,6 +131,8 @@ The model doesn't matter much here: with good descriptions even Haiku gets every
 
 ## Development
 
+CI runs ruff and pytest on Python 3.11, 3.12 and 3.13 for every push and pull request. The tests fake the WHOOP and Strava APIs, the Keychain and the vault, so they need no secrets. The eval is not in CI because it calls the Anthropic API.
+
 ```bash
-.venv/bin/pytest && .venv/bin/ruff check src tests
+.venv/bin/pytest && .venv/bin/ruff check src tests evals
 ```
