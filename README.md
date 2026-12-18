@@ -186,6 +186,9 @@ The WHOOP wordmark and the "Powered by Strava" logo in `src/homebase/web/static/
 
 CI runs ruff and pytest on Python 3.11, 3.12 and 3.13 for every push and pull request. The tests fake the WHOOP and Strava APIs, the Keychain and the vault, so they need no secrets. The eval is not in CI because it calls the Anthropic API.
 
+To run the tests yourself, install the dev extras first. A plain `pip install -e .` leaves out pytest, respx and ruff.
+
 ```bash
+.venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest && .venv/bin/ruff check src tests evals
 ```
