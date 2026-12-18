@@ -170,3 +170,13 @@ def test_init_turns_on_the_briefing(tmp_path):
     assert "\n[briefing]\n" in toml
     import tomllib
     assert "briefing" in tomllib.loads(toml)
+
+
+def test_every_provider_has_an_auth_command(capsys):
+    from homebase import cli, oauth
+
+    with pytest.raises(SystemExit):
+        cli.main(["auth", "--help"])
+    out = capsys.readouterr().out
+    for name in oauth.PROVIDERS:
+        assert name in out

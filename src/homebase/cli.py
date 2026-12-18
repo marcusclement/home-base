@@ -7,7 +7,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from homebase import entries, schedule, sync
+from homebase import entries, oauth, schedule, sync
 from homebase.config import load_settings
 from homebase.db import Store
 from homebase.importers import import_habit_history
@@ -277,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_status)
 
     auth = sub.add_parser("auth", help="Manage API credentials").add_subparsers(dest="auth_cmd", required=True)
-    for provider in ("whoop", "strava"):
+    for provider in oauth.PROVIDERS:
         p = auth.add_parser(provider, help=f"Log in to {provider.title()} in your browser")
         p.add_argument("--port", type=int, default=8723, help="Local port for the login redirect")
         p.set_defaults(func=cmd_login, provider=provider)
