@@ -4,7 +4,7 @@ import argparse
 import getpass
 import os
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from homebase import entries, schedule, sync
@@ -106,6 +106,17 @@ def cmd_status(args) -> int:
     for name in sync.SOURCES:
         token = "stored" if TokenStore().get(name) else "missing"
         print(f"{name}: last success {store.last_success(name) or 'never'}, token {token}")
+    from datetime import date
+
+    from homebase import briefing
+    from homebase.profile import ConfigError, load_profile
+
+    try:
+        reason = briefing.why_not(load_profile(), store, datetime.now().astimezone())
+    except ConfigError as e:
+        reason = f"config error: {e}"
+    done = store.get_briefing(date.today().isoformat())
+    print(f"briefing: {'written today' if done else reason or 'due on the next sync'}")
     return 0
 
 
@@ -132,6 +143,36 @@ def cmd_login(args) -> int:
         print(f"Login failed: {e}", file=sys.stderr)
         return 1
     print(f"Connected {oauth.PROVIDERS[args.provider].name}. The refresh token is in your Keychain.")
+    return 0
+
+
+def cmd_brief(args) -> int:
+    from datetime import date
+
+    from homebase import briefing
+    from homebase.db import Store
+    from homebase.profile import load_profile
+
+    settings, profile = load_settings(), load_profile()
+    store = Store(settings.db_path)
+    if args.refresh:
+        reason = briefing.why_not(profile, store, datetime.now().astimezone(), force=True)
+        if reason:
+            print(f"Can't write a briefing: {reason}", file=sys.stderr)
+            return 1
+        result = briefing.ensure(settings, profile, store, force=True)
+        if result and result.error:
+            print(f"Briefing failed: {result.error}", file=sys.stderr)
+            return 1
+    today = store.get_briefing(date.today().isoformat())
+    if today:
+        print(today["text"])
+        return 0
+    last = store.last_run("briefing")
+    reason = briefing.why_not(profile, store, datetime.now().astimezone())
+    if last and not last["ok"]:
+        print(f"Last attempt failed at {last['started_at']}: {last['error']}", file=sys.stderr)
+    print(f"No briefing yet today: {reason or 'it will be written on the next sync'}")
     return 0
 
 
@@ -239,6 +280,10 @@ def main(argv: list[str] | None = None) -> int:
         p = auth.add_parser(provider, help=f"Log in to {provider.title()} in your browser")
         p.add_argument("--port", type=int, default=8723, help="Local port for the login redirect")
         p.set_defaults(func=cmd_login, provider=provider)
+
+    p = sub.add_parser("brief", help="Show today's AI briefing")
+    p.add_argument("--refresh", action="store_true", help="Write it again now")
+    p.set_defaults(func=cmd_brief)
 
     p = sub.add_parser("init", help="First-time setup: vault, config and logins")
     p.add_argument("--vault", help="Path to your Obsidian vault (asked if left out)")

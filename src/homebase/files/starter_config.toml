@@ -20,3 +20,10 @@ mobility = { type = "check", label = "🧘 Mobility", optional = true, strava_ty
 meals    = { type = "count", label = "🥗 Whole food meals" }
 journal  = { type = "check", label = "📝 Journal" }
 sleep    = { type = "auto", source = "whoop", min = 70, label = "😴 Good sleep" }
+
+# AI daily briefing: a short coaching paragraph each morning, written by Claude from your
+# data. It sends a summary of your health data to the Anthropic API, so it is off until you
+# uncomment this section and set ANTHROPIC_API_KEY in ~/.config/homebase/.env.
+# [briefing]
+# about = "Training for a half marathon. Lifts 3 times a week."
+# model = "claude-haiku-5-5"

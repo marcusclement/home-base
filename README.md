@@ -67,6 +67,7 @@ homebase schedule install           # background sync every 3 hours (macOS)
 | `homebase init` | First-time setup: vault, config, Obsidian template, logins |
 | `homebase auth whoop` / `strava` | Log in in your browser and store the refresh token in the Keychain |
 | `homebase demo [--open]` | Dashboard with made-up data on 127.0.0.1:8766. Touches nothing real |
+| `homebase brief [--refresh]` | Show today's AI briefing, or write it again |
 | `homebase mcp` | MCP server over stdio, for Claude Code and Claude Desktop |
 | `homebase log meals +1` | Log a habit: `true`/`false`, a number, `+N`, or text |
 | `homebase config` | Validate and show your config |
@@ -92,6 +93,20 @@ A habit named after a workout kind (`lift`, `run`) only counts as missed on days
 `homebase serve --open` starts it on `127.0.0.1` only, since it has no login. Other websites cannot drive it through your browser: requests must carry a localhost `Host` header (blocks DNS rebinding) and writes must be JSON (blocks cross-site form posts).
 
 Changes made in the dashboard re-render the Obsidian note. Before applying a change, it saves any unsaved edits from the note, so nothing you checked in Obsidian is lost.
+
+## AI daily briefing
+
+Each morning, after the first sync that has last night's sleep, Claude writes a short coaching paragraph from your data: how hard to push based on WHOOP recovery, one observation about recent training, and one priority for today's workout. It appears at the top of the note, on the web dashboard and in the MCP server's `get_today`.
+
+- **Opt in:** it runs only when your config has a `[briefing]` section and `ANTHROPIC_API_KEY` is set, because it sends a summary of your health data to the Anthropic API. `homebase init` asks.
+- **Once a day:** the briefing is stored in SQLite, so rebuilding the note never calls the API again. `homebase brief` shows it and `homebase brief --refresh` writes a new one.
+- **Cheap:** Claude Haiku 5.5 by default, about a cent a month. Set `model` in `[briefing]` to change it.
+- **Failures** are logged like a failed sync and shown as a short warning, with a 30 minute wait before retrying.
+
+```toml
+[briefing]
+about = "Training for a sub 20 minute 5K. Lifts 5 times a week."   # optional context
+```
 
 ## MCP server
 
@@ -143,7 +158,7 @@ What the fixes were:
 - The server instructions said to use the tools to answer questions, so general fitness questions triggered `get_today`. They now say to use them for questions about your own data.
 - The eval also exposed a bug: "what am I doing tomorrow?" picked `get_today`, which rejected future days. It now looks up to 14 days ahead.
 
-The model doesn't matter much here: with good descriptions even Haiku gets every case right, at about a thirtieth of Opus's cost, so Haiku is the default. Run it with `pip install -e '.[eval]'`, an Anthropic API key, then `python evals/run_tool_selection.py --label mine --cases heldout`.
+The model doesn't matter much here: with good descriptions even Haiku gets every case right, at about a thirtieth of Opus's cost, so Haiku is the default. Run it with `pip install -e .`, an Anthropic API key, then `python evals/run_tool_selection.py --label mine --cases heldout`.
 
 ## Trademarks
 

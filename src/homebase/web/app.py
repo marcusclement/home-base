@@ -76,7 +76,8 @@ def create_app(settings: Settings | None = None, profile_loader=load_profile,
             "activities": dashboard.activities(p, s, today),
             "grid": dashboard.grid(p, s, today),
             "goals": dashboard.goals(p),
-            "syncs": dashboard.last_syncs(s, list(sync.SOURCES)),
+            "briefing": s.get_briefing(day.isoformat()),
+            "syncs": dashboard.last_syncs(s, list(sync.SOURCES) + (["briefing"] if p.briefing else [])),
         }
 
     @app.post("/api/habits/{key}")

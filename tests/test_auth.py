@@ -114,7 +114,7 @@ def test_init_sets_up_everything(tmp_path):
     (vault / ".obsidian").mkdir(parents=True)
     config = tmp_path / "config"
     logins = []
-    code = run_init(config, ask=scripted(str(vault), "y", "whoop-id", "y", "", ),
+    code = run_init(config, ask=scripted(str(vault), "y", "whoop-id", "y", "", "n"),
                     ask_secret=scripted("whoop-secret"),
                     login=lambda key, cid, secret, port: logins.append((key, cid, secret)))
     assert code == 0
@@ -134,7 +134,7 @@ def test_init_keeps_existing_files(tmp_path):
     config = tmp_path / "config"
     config.mkdir()
     (config / "config.toml").write_text("# mine")
-    assert run_init(config, vault_arg=str(vault), ask=scripted("", ""), ask_secret=scripted(),
+    assert run_init(config, vault_arg=str(vault), ask=scripted("", "", "n"), ask_secret=scripted(),
                     login=None) == 0
     assert (config / "config.toml").read_text() == "# mine"
     assert (vault / "Templates" / "Home Base startup.md").read_text() == "mine"
@@ -147,3 +147,16 @@ def test_init_rejects_a_missing_vault(tmp_path):
 
 def test_threads_cleaned_up():
     assert not [t for t in threading.enumerate() if isinstance(t, threading.Timer)]
+
+
+def test_init_turns_on_the_briefing(tmp_path):
+    vault = tmp_path / "vault"
+    (vault / ".obsidian").mkdir(parents=True)
+    config = tmp_path / "config"
+    assert run_init(config, vault_arg=str(vault), ask=scripted("n", "", "", "y"),
+                    ask_secret=scripted("sk-test"), login=None) == 0
+    assert "ANTHROPIC_API_KEY='sk-test'" in (config / ".env").read_text()
+    toml = (config / "config.toml").read_text()
+    assert "\n[briefing]\n" in toml
+    import tomllib
+    assert "briefing" in tomllib.loads(toml)

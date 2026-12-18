@@ -198,7 +198,14 @@ def build(profile: Profile, store: Store, today: date, warnings: list[str]
             shown[h.key] = (None, body)
 
     text_sections = "".join(t + "\n\n" for t in texts)
-    warn = "".join(f"> [!warning] {w}\n" for w in warnings)
+    brief = store.get_briefing(day)
+    last = store.last_run("briefing")
+    if profile.briefing and not brief and last and not last["ok"]:
+        warnings = [*warnings, "The AI briefing failed. Run `homebase brief` to see why."]
+    # A blank line after each callout, or Obsidian merges the next one into it
+    warn = "".join(f"> [!warning] {w}\n\n" for w in warnings)
+    brief_block = ("> [!abstract] 🤖 Daily Briefing\n> " + brief["text"].replace("\n", "\n> ")
+                   + "\n\n") if brief else ""
     goals = f"---\n\n## 🎯 Goals\n\n{profile.goals}\n\n" if profile.goals else ""
     nav = ("[[#📅 Today's Schedule|📅 Schedule]]   •   [[#😴 Last Night's Sleep|😴 Sleep]]"
            "   •   [[#✅ Today|✅ Today]]   •   [[#📊 Habits|📊 Habits]]")
@@ -211,7 +218,7 @@ homebase_day: {day}
 # 🏠 Home Base
 ### {today.strftime("%A, %B %-d, %Y")}
 
-{warn}> [!note] Quick Nav
+{warn}{brief_block}> [!note] Quick Nav
 > {nav}
 
 ---

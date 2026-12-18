@@ -54,6 +54,14 @@ CREATE TABLE IF NOT EXISTS rendered (
     text  TEXT,
     PRIMARY KEY (day, habit)
 );
+
+-- One AI briefing per day, written once and read by every view.
+CREATE TABLE IF NOT EXISTS briefings (
+    day        TEXT PRIMARY KEY,
+    text       TEXT NOT NULL,
+    model      TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -123,6 +131,17 @@ class Store:
             self.conn.execute(
                 "INSERT INTO runs (source, started_at, duration_ms, records, ok, error) VALUES (?,?,?,?,?,?)",
                 (source, started_at, duration_ms, records, int(error is None), error),
+            )
+
+    def get_briefing(self, day: str) -> dict | None:
+        row = self.conn.execute("SELECT * FROM briefings WHERE day = ?", (day,)).fetchone()
+        return dict(row) if row else None
+
+    def set_briefing(self, day: str, text: str, model: str) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO briefings (day, text, model, created_at) VALUES (?,?,?,?)",
+                (day, text, model, now_iso()),
             )
 
     def last_run(self, source: str) -> dict | None:

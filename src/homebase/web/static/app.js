@@ -77,6 +77,15 @@ function render() {
   renderSleep();
   renderActivities();
   renderGoals();
+  renderBriefing();
+}
+
+function renderBriefing() {
+  const b = state.briefing;
+  $("briefing").hidden = !b;
+  if (!b) return;
+  $("briefing-text").textContent = b.text;  // textContent: model output is never parsed as HTML
+  $("briefing-model").textContent = `AI-generated · ${b.model}`;
 }
 
 function renderSyncStatus() {

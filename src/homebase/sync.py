@@ -88,12 +88,20 @@ SOURCES = {"whoop": sync_whoop, "strava": sync_strava}
 def run(settings: Settings, sources: list[str]) -> list[RunResult]:
     store, tokens = Store(settings.db_path), TokenStore()
     settings.log_path.parent.mkdir(parents=True, exist_ok=True)
-    results = []
-    for name in sources:
-        result = SOURCES[name](settings, store, tokens)
+    results = [SOURCES[name](settings, store, tokens) for name in sources]
+    # The AI briefing runs after the data it summarizes (skipped unless due and enabled)
+    from homebase import briefing
+    from homebase.profile import ConfigError
+
+    try:
+        brief = briefing.ensure(settings, load_profile(), store)
+    except ConfigError:
+        brief = None
+    if brief:
+        results.append(brief)
+    for result in results:
         line = json.dumps(asdict(result))
         print(line)
         with settings.log_path.open("a") as f:
             f.write(line + "\n")
-        results.append(result)
     return results

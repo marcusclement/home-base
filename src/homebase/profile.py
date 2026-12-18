@@ -40,6 +40,12 @@ class Habit:
 
 
 @dataclass(frozen=True)
+class Briefing:
+    about: str = ""  # personal context for the briefing, e.g. training goals
+    model: str = "claude-haiku-5-5"
+
+
+@dataclass(frozen=True)
 class Profile:
     daily_todos: list[str] = field(default_factory=list)
     schedule: dict[str, Workout] = field(default_factory=dict)  # weekday name -> workout
@@ -47,6 +53,7 @@ class Profile:
     goals: str = ""  # markdown, shown as-is in the Goals section
     reflections_folder: str = "Reflections"
     activities_hide: tuple[str, ...] = ()  # Strava sport types left out of Recent activities
+    briefing: Briefing | None = None  # AI daily briefing, only when [briefing] is in the config
 
     def workout_for(self, weekday: int) -> Workout:
         """weekday: 0 = Monday, like datetime.weekday()."""
@@ -127,6 +134,12 @@ def parse_profile(raw: dict, source: str = "config") -> Profile:
     goals = raw.get("goals", "")
     if not isinstance(goals, str):
         raise ConfigError(f"{source}: goals must be a string (use triple quotes for markdown)")
+    briefing = None
+    if "briefing" in raw:
+        b = raw["briefing"]
+        if not isinstance(b, dict) or not all(isinstance(b.get(k, ""), str) for k in ("about", "model")):
+            raise ConfigError(f"{source}: [briefing] takes text values: about, model")
+        briefing = Briefing(b.get("about", "").strip(), b.get("model") or Briefing.model)
     return Profile(todos, schedule, habits, goals.strip("\n"),
                    raw.get("reflections_folder", "Reflections"),
-                   tuple(raw.get("activities_hide", [])))
+                   tuple(raw.get("activities_hide", [])), briefing)

@@ -208,3 +208,6 @@ summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 .goals li::before { content: "◯"; color: var(--muted); font-size: 12px; }
 .goals li.done::before { content: "●"; color: var(--done); }
 .empty { color: var(--muted); font-size: 14px; }
+
+.briefing { max-width: 1080px; margin: 12px auto 0; } /* lines up with .layout's padded width */
+.briefing p { margin: 0; line-height: 1.55; white-space: pre-wrap; }

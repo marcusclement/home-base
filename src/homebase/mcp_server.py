@@ -95,14 +95,15 @@ def build_server(settings: Settings | None = None, profile_loader=load_profile,
     def get_today(day: str = "today") -> dict:
         """Get one day's plan and progress: the scheduled workout with its exercises, every
         habit with whether it is done (meals is a count), last night's WHOOP sleep and
-        recovery, and the user's goals. day is 'today', 'yesterday', 'tomorrow' or
+        recovery, the user's goals and that day's AI briefing if one was written. day is
+        'today', 'yesterday', 'tomorrow' or
         YYYY-MM-DD, up to 14 days ahead to see a planned workout."""
         d = date.today() + timedelta(days=1) if day == "tomorrow" else parse_day(day)
         if d > date.today() + timedelta(days=14):
             raise ToolError("Can look at most 14 days ahead")
         p, s = profile(), store()
         return {"day": dashboard.day_view(p, s, d), "whoop": dashboard.whoop_summary(s),
-                "goals": dashboard.goals(p)}
+                "goals": dashboard.goals(p), "briefing": s.get_briefing(d.isoformat())}
 
     @server.tool(annotations=READ)
     @logged

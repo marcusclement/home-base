@@ -78,6 +78,25 @@ def ask_credentials(ask, ask_secret, env_path: Path, key: str, port: int) -> boo
     return bool(current.get(id_key) and current.get(secret_key))
 
 
+def ask_briefing(ask, ask_secret, env_path: Path, config: Path) -> None:
+    """Opt in to the AI daily briefing, which sends a daily data summary to Anthropic."""
+    if "\n[briefing]" in "\n" + config.read_text():
+        return
+    print("\nOptional: an AI daily briefing, a short coaching paragraph each morning written by\n"
+          "Claude. It sends a summary of your sleep, workouts and habits to the Anthropic API.")
+    if not _yes(ask, "Turn it on?", default=False):
+        return
+    if not dotenv_values(env_path).get("ANTHROPIC_API_KEY"):
+        key = ask_secret("Anthropic API key (hidden, from console.anthropic.com): ").strip()
+        if not key:
+            print("No key given, so the briefing stays off.")
+            return
+        set_key(env_path, "ANTHROPIC_API_KEY", key)
+    with config.open("a") as f:
+        f.write('\n[briefing]\nabout = ""  # optional: your training focus, for context\n')
+    print("Briefing on. It is written once a day after the first sync with last night's sleep.")
+
+
 def run_init(config_dir: Path, *, vault_arg: str | None = None, port: int = oauth.DEFAULT_PORT,
              ask: Callable[[str], str] = input, ask_secret: Callable[[str], str] = getpass.getpass,
              login: Callable = oauth.login) -> int:
@@ -117,6 +136,8 @@ def run_init(config_dir: Path, *, vault_arg: str | None = None, port: int = oaut
             except oauth.OAuthError as e:
                 print(f"{name} login failed: {e}\nRun `homebase auth {key}` to try again.",
                       file=sys.stderr)
+
+    ask_briefing(ask, ask_secret, env_path, config)
 
     exe = shlex.quote(shutil.which("homebase") or str(Path(sys.argv[0]).resolve()))
     print(f"""
