@@ -78,7 +78,7 @@ def cmd_demo(args) -> int:
     from homebase.web.app import create_app
 
     data_dir = Path(tempfile.mkdtemp(prefix="homebase-demo-"))
-    seed(data_dir)
+    seed(data_dir, briefing=True)
     settings = Settings(vault=None, data_dir=data_dir, whoop_client_id="", whoop_client_secret="")
     app = create_app(settings, profile_loader=demo_profile, render_note=False, demo=True)
     url = f"http://127.0.0.1:{args.port}"

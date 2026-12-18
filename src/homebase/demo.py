@@ -43,7 +43,7 @@ def demo_profile() -> Profile:
     return parse_profile(tomllib.loads(DEMO_TOML), source="demo")
 
 
-def seed(data_dir: Path, today: date | None = None) -> Path:
+def seed(data_dir: Path, today: date | None = None, briefing: bool = False) -> Path:
     """Fill data_dir with 28 days of made-up habits, sleep and activities. Returns the db path."""
     today = today or date.today()
     rng = random.Random(42)
@@ -109,7 +109,25 @@ def seed(data_dir: Path, today: date | None = None) -> Path:
     started = datetime.now().astimezone().isoformat(timespec="seconds")
     for source in ("whoop", "strava", "google"):
         store.log_run(source, started, 800, 0, None)
+    if briefing:
+        recovery = recoveries[-1][2]["score"]["recovery_score"]
+        store.set_briefing(today.isoformat(), demo_briefing(recovery, workout.name), "demo")
     return db_path
+
+
+def demo_briefing(recovery: int, workout: str) -> str:
+    """Fixed text for the demo's briefing card, so the demo never calls the API."""
+    workout = workout[2:].strip() if not workout[0].isalnum() else workout
+    if recovery >= 67:
+        zone, push = "green", "it's a good day to push intensity"
+    elif recovery >= 34:
+        zone, push = "yellow", "train as planned but keep a rep or two in reserve"
+    else:
+        zone, push = "red", "keep it light and focus on recovery"
+    return (f"Recovery is {recovery}%, in WHOOP's {zone} zone, so {push}. "
+            f"Today is {workout}; fit it in before pickup basketball at 6 PM, since back to "
+            "back sessions will cut into tomorrow's recovery. Your lifting streak is solid, "
+            "but runs have slipped this week, so protect Sunday's run.")
 
 
 DEMO_WEEK = [  # (days from today, start, end, title, location); None times = all day

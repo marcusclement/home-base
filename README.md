@@ -4,7 +4,7 @@
 
 A personal health and productivity dashboard. It syncs WHOOP and Strava data into a local database, tracks daily habits, and shows them in three places: a daily note in your Obsidian vault, a local web dashboard, and an MCP server so Claude can read and log them.
 
-![Demo: checking off a workout, adding meals and looking back a day in the web dashboard](docs/demo.gif)
+![Demo: the AI briefing and schedule, then checking off a workout, adding meals and opening the exercises in the web dashboard](docs/demo.gif)
 
 *Made-up data from `homebase demo`.*
 
