@@ -27,10 +27,11 @@ SYNC = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint
                        openWorldHint=True)
 
 INSTRUCTIONS = """Personal health and habit data: today's workout and habit checklist, \
-a 28-day habit grid with streaks, WHOOP sleep and recovery, and Strava activities. \
-Use the get_ tools when a question is about the user's own data; answer general \
-questions directly. Only call log_habit or sync_now when the user asks to log something \
-or refresh data."""
+a 28-day habit grid with streaks, WHOOP sleep and recovery, Strava activities and \
+Google Calendar events. The get_ tools read what is already synced to a local database; \
+use them when a question is about the user's own data, and answer general questions \
+directly. Only call log_habit or sync_now when the user asks to log something or to \
+bring in new data from a source."""
 
 
 def parse_day(value: str | None) -> date:
@@ -170,9 +171,11 @@ def build_server(settings: Settings | None = None, profile_loader=load_profile,
     @server.tool(annotations=SYNC)
     @logged
     def sync_now(source: Literal["all", "whoop", "strava", "google"] = "all") -> dict:
-        """Fetch the latest WHOOP, Strava and Google Calendar data now, then update the
-        Obsidian note. Data already syncs every 3 hours, so only call when the user asks to
-        refresh."""
+        """Download new data from WHOOP, Strava or Google Calendar into the local database
+        now, then update the Obsidian note. The get_ tools only read what was already
+        downloaded, so use this when the user asks to fetch, sync or refresh data from a
+        source, or says something recent is missing. Data also syncs every 3 hours on its
+        own, so don't call it just to answer a question."""
         sources = sync.configured(settings) if source == "all" else [source]
         return actions.sync_now(settings, profile(), store(), sources, render_note)
 

@@ -169,6 +169,8 @@ Two sets of 20 prompts, each with the tool Claude should pick (or none, for gene
 
 All runs at medium effort, 40 graded responses each. Results are in `evals/results/`.
 
+**Adding Google Calendar.** Five calendar prompts joined the tuning set (25 cases). They passed at once, but an old one, "Pull my latest WHOOP data", dropped to 1 of 4 on Haiku: with events now in `get_today`, Claude read the data instead of syncing. Saying that the get_ tools only read already synced data, in the server instructions and in `sync_now`, brought both sets back to 100% on Haiku over 4 trials (100/100 tuning, 80/80 held out).
+
 What the fixes were:
 - Claude didn't know the habit keys, so it called `get_today` to look them up instead of logging. `log_habit` now lists the keys from your config in its description.
 - The server instructions said to use the tools to answer questions, so general fitness questions triggered `get_today`. They now say to use them for questions about your own data.
