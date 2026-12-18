@@ -1,13 +1,14 @@
 # Home Base
 
-A personal health and productivity dashboard. It syncs WHOOP and Strava data (Google Calendar next) into a local database, tracks daily habits, and writes a daily note into an Obsidian vault. A local web app and an MCP server for Claude are in progress.
+A personal health and productivity dashboard. It syncs WHOOP and Strava data (Google Calendar next) into a local database, tracks daily habits, and writes a daily note into an Obsidian vault. It also serves the same data as a local web dashboard. An MCP server for Claude is next.
 
 ## How it works
 
 ```
 WHOOP, Strava ─► homebase sync ─► SQLite (~/.local/share/homebase)
                                  │
-Obsidian note ◄─ homebase render ┘   reads your checkboxes first, then writes today's note
+Obsidian note ◄─ homebase render ┤   reads your checkboxes first, then writes today's note
+Web dashboard ◄─ homebase serve  ┘   http://127.0.0.1:8765, edits re-render the note
 ```
 
 - `sync` only talks to APIs and the database, so it can run in the background without access to your vault.
@@ -33,6 +34,8 @@ homebase schedule install                                # background sync every
 | --- | --- |
 | `homebase sync` | Fetch new data into the database |
 | `homebase render [--sync]` | Save your note entries, then write today's note |
+| `homebase render --save-only` | Save note entries without rewriting the note |
+| `homebase serve [--open]` | Web dashboard on 127.0.0.1:8765 |
 | `homebase log meals +1` | Log a habit: `true`/`false`, a number, `+N`, or text |
 | `homebase config` | Validate and show your config |
 | `homebase schedule install [--hours 3]` | Run sync in the background with launchd (macOS) |
@@ -51,6 +54,12 @@ homebase schedule install                                # background sync every
 New Strava activities check off habits whose `strava_types` or `strava_keywords` match, once per activity, so unchecking in the note sticks.
 
 A habit named after a workout kind (`lift`, `run`) only counts as missed on days scheduled for it. `optional = true` habits never count as missed.
+
+## Web dashboard
+
+`homebase serve --open` starts it on `127.0.0.1` only, since it has no login. Other websites cannot drive it through your browser: requests must carry a localhost `Host` header (blocks DNS rebinding) and writes must be JSON (blocks cross-site form posts).
+
+Changes made in the dashboard re-render the Obsidian note. Before applying a change, it saves any unsaved edits from the note, so nothing you checked in Obsidian is lost.
 
 ## Development
 

@@ -27,42 +27,29 @@ def _fmt_ms(ms: int) -> str:
     return f"{h}h {m}m" if h else f"{m}m"
 
 
-def whoop_section(sleep: dict | None, recovery: dict | None, sleep_day: str | None,
-                  today: date | None = None, error: str | None = None) -> str:
+def whoop_section(sleep: dict | None, today: date, error: str | None = None) -> str:
+    """sleep: dashboard.whoop_summary()["sleep"]."""
     lines = []
     if error:
         lines += [f"> [!warning] WHOOP sync failed: {error}", "> Showing the last data that synced.", ""]
     if not sleep:
         return "\n".join(lines + ["> [!info] No WHOOP sleep data yet."])
+    if sleep["day"] != today.isoformat():
+        lines += [f"> [!caution] Latest WHOOP data is from {sleep['day']}", ""]
 
-    today = today or date.today()
-    if sleep_day and sleep_day != today.isoformat():
-        lines += [f"> [!caution] Latest WHOOP data is from {sleep_day}", ""]
-
-    score = sleep.get("score") or {}
-    stages = score.get("stage_summary") or {}
-    perf = score.get("sleep_performance_percentage") or 0
-    asleep = stages.get("total_in_bed_time_milli", 0) - stages.get("total_awake_time_milli", 0)
-    rec = (recovery or {}).get("score") or {}
-    rec_pct = rec.get("recovery_score") or 0
-
+    perf, rec = sleep["performance"], sleep["recovery"]
     sleep_dot = "🟢" if perf >= 85 else "🟡" if perf >= 70 else "🔴"
-    rec_dot = "🟢" if rec_pct >= 67 else "🟡" if rec_pct >= 34 else "🔴"
-
     rows = [
         ("😴 **Sleep Score**", f"{sleep_dot} {perf}%"),
-        ("💚 **Recovery**", f"{rec_dot} {rec_pct}%" if rec else "pending"),
-        ("🕐 **Time Asleep**", _fmt_ms(asleep)),
-        ("🌀 **REM**", _fmt_ms(stages.get("total_rem_sleep_time_milli", 0))),
-        ("🔵 **Deep**", _fmt_ms(stages.get("total_slow_wave_sleep_time_milli", 0))),
-        ("⚪ **Light**", _fmt_ms(stages.get("total_light_sleep_time_milli", 0))),
+        ("💚 **Recovery**", "pending" if rec is None else
+         f"{'🟢' if rec >= 67 else '🟡' if rec >= 34 else '🔴'} {rec}%"),
+        ("🕐 **Time Asleep**", _fmt_ms(sleep["asleep_ms"])),
+        ("🌀 **REM**", _fmt_ms(sleep["rem_ms"])),
+        ("🔵 **Deep**", _fmt_ms(sleep["deep_ms"])),
+        ("⚪ **Light**", _fmt_ms(sleep["light_ms"])),
     ]
-    if rec:
-        rows += [
-            ("💓 **HRV**", f"{round(rec.get('hrv_rmssd_milli', 0), 1)} ms"),
-            ("❤️ **Resting HR**", f"{round(rec.get('resting_heart_rate', 0))} bpm"),
-        ]
-    rows.append(("🌙 **Disturbances**", str(stages.get("disturbance_count", 0))))
-
+    if rec is not None:
+        rows += [("💓 **HRV**", f"{sleep['hrv']} ms"), ("❤️ **Resting HR**", f"{sleep['rhr']} bpm")]
+    rows.append(("🌙 **Disturbances**", str(sleep["disturbances"])))
     lines += ["| Metric | Value |", "| --- | --- |"] + [f"| {k} | {v} |" for k, v in rows]
     return "\n".join(lines)

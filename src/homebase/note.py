@@ -17,13 +17,13 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
+from homebase import dashboard
 from homebase.config import Settings
+from homebase.dashboard import GRID_DAYS
 from homebase.db import Store
-from homebase.profile import Habit, Profile
+from homebase.profile import Profile
 from homebase.render import atomic_write, whoop_section
-from homebase.sources.whoop import local_day
 
-GRID_DAYS = 28
 DAY_RE = re.compile(r"^homebase_day:\s*(\d{4}-\d{2}-\d{2})\s*$", re.MULTILINE)
 CHECK_RE = re.compile(r"- \[([ xX])\] .*%%hb:(\w+)%%\s*$")
 COUNT_RE = re.compile(r"- \[([ xX])\] .*%%hb-count:(\w+)%%\s*$")
@@ -62,21 +62,29 @@ def harvest(text: str) -> NoteState:
 # ---- 2. merge ----
 
 def merge(state: NoteState, profile: Profile, store: Store) -> list[str]:
-    """Write values that differ from what the last render showed. Returns warnings."""
+    """Write values that differ from what the note last showed. Returns warnings.
+
+    Saved values then become the new baseline, so the same edit is never applied twice
+    (otherwise a later change from the CLI or web app would be overwritten by it).
+    """
     if not state.day:
         return []
-    warnings = []
     shown = store.get_rendered(state.day)
-    for key, value in state.checks.items():
-        if profile.habit(key) and value != (shown.get(key, (0, None))[0] or 0):
+    baseline = dict(shown)
+    for key, value in [*state.checks.items(), *state.counts.items()]:
+        if not profile.habit(key):
+            continue
+        if value != (shown.get(key, (0, None))[0] or 0):
             store.set_habit(state.day, key, value)
-    for key, value in state.counts.items():
-        if profile.habit(key) and value != (shown.get(key, (0, None))[0] or 0):
-            store.set_habit(state.day, key, value)
+        baseline[key] = (value, None)
     for key, text in state.texts.items():
-        if profile.habit(key) and text != (shown.get(key, (None, ""))[1] or ""):
+        if not profile.habit(key):
+            continue
+        if text != (shown.get(key, (None, ""))[1] or ""):
             store.set_habit(state.day, key, None, text or None)
-    return warnings
+        baseline[key] = (None, text)
+    store.set_rendered(state.day, baseline)
+    return []
 
 
 # ---- 3. finalize ----
@@ -117,64 +125,7 @@ def write_reflections(day: str, profile: Profile, store: Store, vault: Path) -> 
 
 # ---- 4. build ----
 
-def cell(habit: Habit, entry: dict | None, expected: bool) -> str:
-    entry = entry or {}
-    if habit.type == "text":
-        return "🟩" if entry.get("text") else "⬛"
-    value = entry.get("value")
-    if value:
-        return "🟩"
-    if value == 0 and expected:
-        return "🟥"
-    return "⬛"
-
-
-def streak(cells: list[str], expected: list[bool]) -> int:
-    """Count done days back from today.
-
-    Days the habit was not scheduled are skipped. A miss, or a scheduled day with no
-    data at all, ends the streak. Today only counts once done, so an unfinished today
-    never breaks it.
-    """
-    n = 0
-    pairs = list(zip(cells, expected))
-    for i, (c, exp) in enumerate(reversed(pairs)):
-        if c == "🟩":
-            n += 1
-        elif i == 0 or not exp:
-            continue
-        else:
-            break
-    return n
-
-
-def habit_grid(profile: Profile, store: Store, today: date) -> str:
-    days = [today - timedelta(days=i) for i in range(GRID_DAYS - 1, -1, -1)]
-    log = {}
-    for d in days:
-        log[d.isoformat()] = store.habits_for_day(d.isoformat())
-    lines = ["> [!abstract] Last 28 Days · 🟩 Done  🟥 Missed  ⬛ No data / not scheduled", ">"]
-    for h in profile.habits:
-        expected = [profile.is_expected(h, d.weekday()) for d in days]
-        cells = [cell(h, log[d.isoformat()].get(h.key), e) for d, e in zip(days, expected)]
-        # Text habits (reflection) are daily for streak purposes; optional habits get no streak
-        s = 0 if h.optional else streak(cells, [True] * len(days) if h.type == "text" else expected)
-        lines += [f"> **{h.label}**{f' 🔥 {s}d' if s > 1 else ''}: {''.join(cells)}", ">"]
-    return "\n".join(lines[:-1])
-
-
-def whoop_block(store: Store) -> str:
-    sleep = store.latest("whoop", "sleep", {"nap": 0})
-    recovery = store.latest("whoop", "recovery", {"sleep_id": sleep["id"]}) if sleep else None
-    day = local_day(sleep["end"], sleep.get("timezone_offset")) if sleep else None
-    last = store.last_run("whoop")
-    error = last["error"] if last and not last["ok"] else None
-    return whoop_section(sleep, recovery, day, error=error)
-
-
-SPORT_EMOJI = {"Run": "🏃", "TrailRun": "🏃", "VirtualRun": "🏃", "WeightTraining": "🏋️",
-               "Basketball": "🏀", "Walk": "🚶", "Hike": "🥾", "Ride": "🚴", "Yoga": "🧘", "Swim": "🏊"}
-ACTIVITY_DAYS = 7
+CELL = {"done": "🟩", "missed": "🟥", "none": "⬛"}
 
 
 def _duration(seconds: int) -> str:
@@ -182,24 +133,31 @@ def _duration(seconds: int) -> str:
     return f"{h}h {m}m" if h else f"{m}m"
 
 
+def habit_grid(profile: Profile, store: Store, today: date) -> str:
+    lines = ["> [!abstract] Last 28 Days · 🟩 Done  🟥 Missed  ⬛ No data / not scheduled", ">"]
+    for row in dashboard.grid(profile, store, today):
+        s = row["streak"]
+        cells = "".join(CELL[c["state"]] for c in row["cells"])
+        lines += [f"> **{row['label']}**{f' 🔥 {s}d' if s > 1 else ''}: {cells}", ">"]
+    return "\n".join(lines[:-1])
+
+
+def whoop_block(store: Store, today: date) -> str:
+    w = dashboard.whoop_summary(store)
+    return whoop_section(w["sleep"], today, w["error"])
+
+
 def activities_section(profile: Profile, store: Store, today: date) -> str:
-    start = (today - timedelta(days=ACTIVITY_DAYS - 1)).isoformat()
-    rows = [a for _, a in store.records_between("strava", "activity", start, today.isoformat())
-            if a.get("sport_type") not in profile.activities_hide]
+    rows = dashboard.activities(profile, store, today)
     if not rows:
         return ""
     lines = ["| Day | Activity | Time | Distance | Pace |", "| --- | --- | --- | --- | --- |"]
-    for a in sorted(rows, key=lambda a: a.get("start_date_local", ""), reverse=True):
-        day = date.fromisoformat(a["start_date_local"][:10]).strftime("%a %-m/%-d")
-        sport = a.get("sport_type", "")
-        meters, secs = a.get("distance") or 0, a.get("moving_time") or 0
-        miles = meters / 1609.344
-        dist = f"{miles:.2f} mi" if meters else ""
-        pace = ""
-        if miles > 0.1 and "Run" in sport:
-            p = secs / miles
-            pace = f"{int(p // 60)}:{int(p % 60):02d} /mi"
-        lines.append(f"| {day} | {SPORT_EMOJI.get(sport, '•')} {a.get('name', sport)} | {_duration(secs)} | {dist} | {pace} |")
+    for a in rows:
+        day = date.fromisoformat(a["day"]).strftime("%a %-m/%-d")
+        dist = f"{a['miles']:.2f} mi" if a["miles"] else ""
+        p = a["pace_s_per_mi"]
+        pace = f"{p // 60}:{p % 60:02d} /mi" if p else ""
+        lines.append(f"| {day} | {a['emoji']} {a['name']} | {_duration(a['moving_s'])} | {dist} | {pace} |")
     return "---\n\n## 🏅 Recent Activities\n\n" + "\n".join(lines) + "\n\n"
 
 
@@ -272,7 +230,7 @@ theme: auto
 
 ## 😴 Last Night's Sleep
 
-{whoop_block(store)}
+{whoop_block(store, today)}
 
 {activities_section(profile, store, today)}---
 
@@ -291,6 +249,18 @@ theme: auto
 
 
 # ---- orchestration ----
+
+def save_edits(settings: Settings, profile: Profile, store: Store) -> list[str]:
+    """Save what you changed in the note without rewriting it (safe while you are typing)."""
+    if not settings.vault or not settings.home_note or not settings.home_note.exists():
+        return []
+    state = harvest(settings.home_note.read_text(encoding="utf-8"))
+    if not state.day:
+        return []
+    warnings = merge(state, profile, store)
+    write_reflections(state.day, profile, store, settings.vault)
+    return warnings
+
 
 def render(settings: Settings, profile: Profile, store: Store, today: date | None = None) -> list[str]:
     """Run the full flow. Returns warnings (also shown at the top of the note)."""

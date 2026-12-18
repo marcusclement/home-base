@@ -4,8 +4,9 @@ from datetime import date
 import pytest
 
 from homebase.config import Settings
+from homebase.dashboard import streak
 from homebase.db import Store
-from homebase.note import build, harvest, merge, render, streak
+from homebase.note import build, harvest, merge, render
 from homebase.profile import parse_profile
 
 # A fixed test profile, so editing a personal config never breaks the tests
@@ -121,11 +122,23 @@ def test_render_twice_same_day_is_stable(store, settings):
 
 
 @pytest.mark.parametrize("cells, expected, n", [
-    ("🟩🟩🟩", [True] * 3, 3),
-    ("🟩🟥🟩", [True] * 3, 1),
-    ("🟩🟩⬛", [True] * 3, 2),  # today not done yet does not break it
-    ("🟩⬛🟩", [True, False, True], 2),  # unscheduled day is skipped
-    ("🟩⬛🟩🟩", [True, True, True, True], 2),  # scheduled day with no data ends it
+    ("ddd", [True] * 3, 3),
+    ("dmd", [True] * 3, 1),
+    ("ddn", [True] * 3, 2),  # today not done yet does not break it
+    ("dnd", [True, False, True], 2),  # unscheduled day is skipped
+    ("dndd", [True, True, True, True], 2),  # scheduled day with no data ends it
 ])
 def test_streak(cells, expected, n):
-    assert streak(list(cells), expected) == n
+    states = {"d": "done", "m": "missed", "n": "none"}
+    assert streak([states[c] for c in cells], expected) == n
+
+
+def test_saved_note_edit_is_not_applied_twice(store):
+    """Obsidian edit saved, then +1 from the web app, then a re-render: must keep the +1."""
+    text, shown = build(PROFILE, store, THU, [])
+    store.set_rendered(THU.isoformat(), shown)
+    text = edit(text, "- [ ] 1 %%hb-count:meals%%", "- [x] 1 %%hb-count:meals%%")
+    merge(harvest(text), PROFILE, store)  # save_edits: meals = 1 from the note
+    store.set_habit(THU.isoformat(), "meals", 2)  # web app +1
+    merge(harvest(text), PROFILE, store)  # the re-render reads the same, unchanged note
+    assert store.habits_for_day(THU.isoformat())["meals"]["value"] == 2

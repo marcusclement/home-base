@@ -1,0 +1,163 @@
+"""Structured dashboard data, shared by the Obsidian note and the web app.
+
+Everything here returns plain dicts and lists (JSON-ready). note.py turns them into
+markdown; the web app sends them to the browser as-is.
+"""
+
+from datetime import date, timedelta
+
+from homebase.db import Store
+from homebase.profile import Habit, Profile
+from homebase.sources.whoop import local_day
+
+GRID_DAYS = 28
+ACTIVITY_DAYS = 7
+SPORT_EMOJI = {"Run": "🏃", "TrailRun": "🏃", "VirtualRun": "🏃", "WeightTraining": "🏋️",
+               "Basketball": "🏀", "Walk": "🚶", "Hike": "🥾", "Ride": "🚴", "Yoga": "🧘", "Swim": "🏊"}
+
+
+# ---- habits ----
+
+def cell(habit: Habit, entry: dict | None, expected: bool) -> str:
+    """'done', 'missed' or 'none' (no data, or not scheduled that day)."""
+    entry = entry or {}
+    if habit.type == "text":
+        return "done" if entry.get("text") else "none"
+    value = entry.get("value")
+    if value:
+        return "done"
+    if value == 0 and expected:
+        return "missed"
+    return "none"
+
+
+def streak(cells: list[str], expected: list[bool]) -> int:
+    """Count done days back from today.
+
+    Days the habit was not scheduled are skipped. A miss, or a scheduled day with no
+    data at all, ends the streak. Today only counts once done, so an unfinished today
+    never breaks it.
+    """
+    n = 0
+    for i, (c, exp) in enumerate(reversed(list(zip(cells, expected)))):
+        if c == "done":
+            n += 1
+        elif i == 0 or not exp:
+            continue
+        else:
+            break
+    return n
+
+
+def grid(profile: Profile, store: Store, today: date) -> list[dict]:
+    days = [today - timedelta(days=i) for i in range(GRID_DAYS - 1, -1, -1)]
+    log = store.habit_range(days[0].isoformat(), today.isoformat())
+    texts = {d.isoformat(): store.habits_for_day(d.isoformat()) for d in days} \
+        if any(h.type == "text" for h in profile.habits) else {}
+    rows = []
+    for h in profile.habits:
+        expected = [profile.is_expected(h, d.weekday()) for d in days]
+        cells = []
+        for d, exp in zip(days, expected):
+            key = d.isoformat()
+            day_log = log.get(key, {})
+            if h.type == "text":
+                entry = texts[key].get(h.key)
+            elif h.key in day_log:
+                entry = {"value": day_log[h.key]}
+            else:
+                entry = None
+            cells.append(cell(h, entry, exp))
+        # Text habits are daily for streak purposes; optional habits get no streak
+        s = 0 if h.optional else streak(cells, [True] * len(days) if h.type == "text" else expected)
+        rows.append({"key": h.key, "label": h.label, "streak": s,
+                     "cells": [{"day": d.isoformat(), "state": c} for d, c in zip(days, cells)]})
+    return rows
+
+
+def day_view(profile: Profile, store: Store, day: date) -> dict:
+    """Workout and habit entries for one day."""
+    logged = store.habits_for_day(day.isoformat())
+    workout = profile.workout_for(day.weekday())
+    habits = []
+    for h in profile.habits:
+        entry = logged.get(h.key, {})
+        habits.append({
+            "key": h.key, "label": h.label, "type": h.type,
+            "value": entry.get("value"), "text": entry.get("text"),
+            "optional": h.optional or not profile.is_expected(h, day.weekday()),
+            "is_workout": h.key == workout.kind,
+        })
+    return {
+        "day": day.isoformat(),
+        "label": day.strftime("%A, %B %-d, %Y"),
+        "workout": {"kind": workout.kind, "name": workout.name, "detail": workout.detail,
+                    "exercises": list(workout.exercises)},
+        "todos": profile.daily_todos,
+        "habits": habits,
+    }
+
+
+# ---- WHOOP ----
+
+def whoop_summary(store: Store) -> dict:
+    """Latest night of sleep plus its recovery, and the last sync error if any."""
+    last = store.last_run("whoop")
+    out: dict = {"error": last["error"] if last and not last["ok"] else None, "sleep": None}
+    sleep = store.latest("whoop", "sleep", {"nap": 0})
+    if not sleep:
+        return out
+    recovery = store.latest("whoop", "recovery", {"sleep_id": sleep["id"]})
+    score = sleep.get("score") or {}
+    stages = score.get("stage_summary") or {}
+    rec = (recovery or {}).get("score") or {}
+    out["sleep"] = {
+        "day": local_day(sleep["end"], sleep.get("timezone_offset")),
+        "performance": score.get("sleep_performance_percentage") or 0,
+        "asleep_ms": stages.get("total_in_bed_time_milli", 0) - stages.get("total_awake_time_milli", 0),
+        "rem_ms": stages.get("total_rem_sleep_time_milli", 0),
+        "deep_ms": stages.get("total_slow_wave_sleep_time_milli", 0),
+        "light_ms": stages.get("total_light_sleep_time_milli", 0),
+        "disturbances": stages.get("disturbance_count", 0),
+        "recovery": rec.get("recovery_score") if rec else None,
+        "hrv": round(rec.get("hrv_rmssd_milli", 0), 1) if rec else None,
+        "rhr": round(rec.get("resting_heart_rate", 0)) if rec else None,
+    }
+    return out
+
+
+# ---- Strava ----
+
+def activities(profile: Profile, store: Store, today: date) -> list[dict]:
+    start = (today - timedelta(days=ACTIVITY_DAYS - 1)).isoformat()
+    rows = [a for _, a in store.records_between("strava", "activity", start, today.isoformat())
+            if a.get("sport_type") not in profile.activities_hide]
+    out = []
+    for a in sorted(rows, key=lambda a: a.get("start_date_local", ""), reverse=True):
+        sport = a.get("sport_type", "")
+        meters, secs = a.get("distance") or 0, a.get("moving_time") or 0
+        miles = meters / 1609.344
+        pace = secs / miles if miles > 0.1 and "Run" in sport else None
+        out.append({
+            "id": str(a.get("id")), "day": a["start_date_local"][:10], "sport": sport,
+            "emoji": SPORT_EMOJI.get(sport, "•"), "name": a.get("name", sport),
+            "moving_s": secs, "miles": round(miles, 2) if meters else None,
+            "pace_s_per_mi": round(pace) if pace else None,
+        })
+    return out
+
+
+def last_syncs(store: Store, sources: list[str]) -> dict[str, dict | None]:
+    return {s: store.last_run(s) for s in sources}
+
+
+def goals(profile: Profile) -> list[dict]:
+    """Checklist items from the goals markdown: [{"text": ..., "done": bool}]."""
+    items = []
+    for line in profile.goals.splitlines():
+        line = line.lstrip("> \t")
+        if line.startswith(("- [ ] ", "- [x] ", "- [X] ")):
+            items.append({"text": line[6:].strip(), "done": line[3] in "xX"})
+        elif line.startswith("- "):
+            items.append({"text": line[2:].strip(), "done": False})
+    return items

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home Base</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Home Base</h1>
+      <div class="daynav">
+        <button class="icon" data-nav="-1" aria-label="Previous day">‹</button>
+        <span id="day-label">Loading…</span>
+        <button class="icon" data-nav="1" aria-label="Next day">›</button>
+        <button class="link" id="go-today" hidden>Today</button>
+      </div>
+    </div>
+    <div class="sync">
+      <span id="sync-status" class="muted"></span>
+      <button id="sync-btn">Sync</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main class="layout">
+    <section class="col">
+      <article class="card" id="today">
+        <h2 id="workout-name">Today</h2>
+        <ul id="habits" class="habits"></ul>
+        <details id="exercises-wrap" hidden>
+          <summary>Exercises</summary>
+          <ol id="exercises"></ol>
+        </details>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>Last 28 days</h2>
+          <div class="legend"><i class="c done"></i>Done <i class="c missed"></i>Missed <i class="c none"></i>No data</div>
+        </div>
+        <div id="grid" class="grid"></div>
+      </article>
+    </section>
+
+    <section class="col">
+      <article class="card">
+        <div class="card-head"><h2>Sleep &amp; recovery</h2><span id="sleep-day" class="muted"></span></div>
+        <div id="sleep"></div>
+      </article>
+
+      <article class="card">
+        <h2>Recent activities</h2>
+        <ul id="activities" class="activities"></ul>
+      </article>
+
+      <article class="card" id="goals-card" hidden>
+        <h2>Goals</h2>
+        <ul id="goals" class="goals"></ul>
+      </article>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

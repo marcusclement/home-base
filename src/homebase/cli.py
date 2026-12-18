@@ -2,15 +2,16 @@
 
 import argparse
 import getpass
+import os
 import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-from homebase import schedule, sync
+from homebase import entries, schedule, sync
 from homebase.config import load_settings
 from homebase.db import Store
 from homebase.importers import import_habit_history
-from homebase.note import render
+from homebase.note import render, save_edits
 from homebase.profile import ConfigError, config_path, load_profile
 from homebase.tokens import TokenStore
 
@@ -23,16 +24,22 @@ def cmd_sync(args) -> int:
 
 def cmd_render(args) -> int:
     settings = load_settings()
-    if args.sync:
+    # --save-only, or HOMEBASE_RENDER_MODE=save from the Obsidian hook (Templater passes
+    # function arguments as environment variables): save note edits, do not rewrite it.
+    save_only = args.save_only or os.environ.get("HOMEBASE_RENDER_MODE") == "save"
+    if args.sync and not save_only:
         sync.run(settings, list(sync.SOURCES))
     try:
-        warnings = render(settings, load_profile(), Store(settings.db_path))
+        if save_only:
+            warnings = save_edits(settings, load_profile(), Store(settings.db_path))
+        else:
+            warnings = render(settings, load_profile(), Store(settings.db_path))
     except (ConfigError, RuntimeError, OSError) as e:
         print(f"Render failed: {e}", file=sys.stderr)
         return 1
     for w in warnings:
         print(f"warning: {w}")  # stdout, so the Obsidian hook can count them
-    print(f"Updated {settings.home_note}")
+    print(f"{'Saved edits from' if save_only else 'Updated'} {settings.home_note}")
     return 0
 
 
@@ -42,6 +49,22 @@ def cmd_schedule(args) -> int:
         print(f"Installed {path}: homebase sync every {args.hours:g}h and at login")
     else:
         print("Removed" if schedule.uninstall() else "No schedule installed")
+    return 0
+
+
+def cmd_serve(args) -> int:
+    import uvicorn  # imported here so other commands start fast
+
+    from homebase.web.app import create_app
+
+    url = f"http://127.0.0.1:{args.port}"
+    print(f"Home Base running at {url} (Ctrl+C to stop)")
+    if args.open:
+        import threading
+        import webbrowser
+        threading.Timer(1.0, webbrowser.open, [url]).start()
+    # 127.0.0.1 only: the dashboard has no login, so it must not be reachable from the network
+    uvicorn.run(create_app(), host="127.0.0.1", port=args.port, log_level="warning")
     return 0
 
 
@@ -94,28 +117,24 @@ def _parse_day(text: str) -> str:
 def cmd_log(args) -> int:
     profile, store = load_profile(), Store(load_settings().db_path)
     habit = profile.habit(args.habit)
-    if not habit:
-        print(f"Unknown habit {args.habit!r}. Known: {[h.key for h in profile.habits]}", file=sys.stderr)
-        return 1
-    day = _parse_day(args.day)
-    current = store.habits_for_day(day).get(habit.key, {})
-    if habit.type == "count":
-        # "+1" adds to today's count, a bare number sets it
-        if args.value.startswith("+"):
-            value = (current.get("value") or 0) + int(args.value[1:])
+    kwargs: dict = {}
+    if habit and habit.type == "count":
+        # "+1" adds to the day's count, a bare number sets it
+        if args.value.startswith(("+", "-")):
+            kwargs["delta"] = int(args.value)
         else:
-            value = int(args.value)
-        store.set_habit(day, habit.key, value)
-    elif habit.type == "text":
-        store.set_habit(day, habit.key, None, args.value)
-        value = "saved"
-    elif habit.type == "check":
-        value = 0 if args.value.lower() in ("false", "no", "0") else 1
-        store.set_habit(day, habit.key, value)
+            kwargs["value"] = int(args.value)
+    elif habit and habit.type == "text":
+        kwargs["text"] = args.value
     else:
-        print(f"{habit.key} is filled in automatically from {habit.source}", file=sys.stderr)
+        kwargs["value"] = 0 if args.value.lower() in ("false", "no", "0") else 1
+    try:
+        entry = entries.update(profile, store, args.habit, date.fromisoformat(_parse_day(args.day)), **kwargs)
+    except entries.EntryError as e:
+        known = [h.key for h in profile.habits]
+        print(f"{e}. Habits: {known}", file=sys.stderr)
         return 1
-    print(f"{day} {habit.key} = {value}")
+    print(f"{_parse_day(args.day)} {args.habit} = {entry.get('text') or entry.get('value')}")
     return 0
 
 
@@ -135,12 +154,18 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("render", help="Save what you entered in the note, then write today's note")
     p.add_argument("--sync", action="store_true", help="Fetch new data first")
+    p.add_argument("--save-only", action="store_true", help="Save note edits without rewriting the note")
     p.set_defaults(func=cmd_render)
 
     p = sub.add_parser("schedule", help="Run sync in the background (macOS launchd)")
     p.add_argument("action", choices=["install", "uninstall"])
     p.add_argument("--hours", type=float, default=3, help="Hours between syncs (default 3)")
     p.set_defaults(func=cmd_schedule)
+
+    p = sub.add_parser("serve", help="Run the web dashboard on localhost")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--open", action="store_true", help="Open it in your browser")
+    p.set_defaults(func=cmd_serve)
 
     p = sub.add_parser("status", help="Show last successful sync per source")
     p.set_defaults(func=cmd_status)
