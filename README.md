@@ -18,11 +18,12 @@ Obsidian note ◄─ homebase render ┘   reads your checkboxes first, then wri
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
-cp .env.example .env                                     # vault path and API credentials
 mkdir -p ~/.config/homebase
+cp .env.example ~/.config/homebase/.env                  # vault path and API credentials
 cp examples/config.example.toml ~/.config/homebase/config.toml
 homebase auth set-token whoop                            # paste your WHOOP refresh token
 homebase sync && homebase render
+homebase schedule install                                # background sync every 3 hours
 ```
 
 ## Commands
@@ -33,6 +34,7 @@ homebase sync && homebase render
 | `homebase render [--sync]` | Save your note entries, then write today's note |
 | `homebase log meals +1` | Log a habit: `true`/`false`, a number, `+N`, or text |
 | `homebase config` | Validate and show your config |
+| `homebase schedule install [--hours 3]` | Run sync in the background with launchd (macOS) |
 | `homebase status` | Last successful sync per source |
 | `homebase import-habits <file>` | Import an old Habit History.md table |
 
@@ -41,7 +43,7 @@ homebase sync && homebase render
 | Type | In the note | Example |
 | --- | --- | --- |
 | `check` | Checkbox | Lift, project time |
-| `count` | `Label: N` line you edit | Whole food meals |
+| `count` | A list of checkboxes; always one spare | Whole food meals |
 | `text` | Its own section, also saved to `Reflections/YYYY-MM-DD.md` | Daily reflection |
 | `auto` | Filled from a data source | Good sleep from WHOOP |
 

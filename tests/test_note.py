@@ -1,14 +1,27 @@
+import tomllib
 from datetime import date
-from pathlib import Path
 
 import pytest
 
 from homebase.config import Settings
 from homebase.db import Store
 from homebase.note import build, harvest, merge, render, streak
-from homebase.profile import load_profile
+from homebase.profile import parse_profile
 
-PROFILE = load_profile(Path(__file__).parent.parent / "examples" / "marcus.toml")
+# A fixed test profile, so editing a personal config never breaks the tests
+PROFILE = parse_profile(tomllib.loads("""
+[schedule]
+wednesday = { kind = "run", name = "🏃 Run" }
+thursday  = { kind = "lift", name = "💪 Push", exercises = ["Incline Smith Press · 2 × 6-8", "Pec Deck · 2 × 6-8"] }
+
+[habits]
+project    = { type = "check", label = "💻 1 hour project time" }
+lift       = { type = "check", label = "💪 Lift" }
+run        = { type = "check", label = "🏃 Run" }
+mobility   = { type = "check", label = "🧘 Mobility", optional = true }
+meals      = { type = "count", label = "🥗 Whole food meals" }
+reflection = { type = "text",  label = "📝 Reflection" }
+"""))
 THU = date(2026, 12, 17)  # Thursday: push day
 WED = date(2026, 12, 16)  # Wednesday: run day
 
@@ -33,9 +46,9 @@ def edit(text: str, old: str, new: str) -> str:
 def test_build_shows_workout_counter_and_reflection(store):
     text, shown = build(PROFILE, store, THU, [])
     assert "homebase_day: 2026-12-17" in text
-    assert "**💪 Push** · Flat DB" in text  # lift checkbox carries today's workout
+    assert "- [ ] **💪 Push** %%hb:lift%%\n>     - Incline Smith Press · 2 × 6-8" in text
     assert "🏃 Run *(optional)* %%hb:run%%" in text  # not a run day
-    assert "> - 🥗 Whole food meals: 0 %%hb:meals%%" in text
+    assert "> - 🥗 Whole food meals: **0**\n>     - [ ] 1 %%hb-count:meals%%\n" in text  # one spare box
     assert "%%hb:reflection:start%%" in text
     assert shown["meals"] == (0, None)
 
@@ -44,13 +57,13 @@ def test_round_trip_saves_obsidian_edits(store):
     text, shown = build(PROFILE, store, THU, [])
     store.set_rendered(THU.isoformat(), shown)
     text = edit(text, "- [ ] 💻 1 hour project time %%hb:project%%", "- [x] 💻 1 hour project time %%hb:project%%")
-    text = edit(text, "meals: 0 %%hb:meals%%", "meals: 4 %%hb:meals%%")
+    text = edit(text, "- [ ] 1 %%hb-count:meals%%", "- [x] 1 %%hb-count:meals%%")
     text = edit(text, "%%hb:reflection:start%%\n", "%%hb:reflection:start%%\nGood lift.\nSlept late.\n")
 
     assert merge(harvest(text), PROFILE, store) == []
     day = store.habits_for_day(THU.isoformat())
     assert day["project"]["value"] == 1
-    assert day["meals"]["value"] == 4
+    assert day["meals"]["value"] == 1
     assert day["reflection"]["text"] == "Good lift.\nSlept late."
 
 
@@ -62,13 +75,17 @@ def test_unchanged_note_does_not_overwrite_cli_edits(store):
     assert store.habits_for_day(THU.isoformat())["meals"]["value"] == 3
 
 
-def test_bad_count_warns_and_keeps_value(store):
-    store.set_habit(THU.isoformat(), "meals", 2)
+def test_counter_always_has_one_spare_box(store):
+    store.set_habit(THU.isoformat(), "meals", 3)
     text, shown = build(PROFILE, store, THU, [])
+    assert text.count("- [x]") == 3 and text.count("%%hb-count:meals%%") == 4
+    assert harvest(text).counts["meals"] == 3
+    # Check the spare and uncheck one: still 3, and merge sees no change
+    text = edit(text, "- [ ] 4 %%hb-count", "- [x] 4 %%hb-count")
+    text = edit(text, "- [x] 1 %%hb-count", "- [ ] 1 %%hb-count")
     store.set_rendered(THU.isoformat(), shown)
-    warnings = merge(harvest(edit(text, "meals: 2 %%hb:meals%%", "meals: three %%hb:meals%%")), PROFILE, store)
-    assert "not a whole number" in warnings[0]
-    assert store.habits_for_day(THU.isoformat())["meals"]["value"] == 2
+    merge(harvest(text), PROFILE, store)
+    assert store.habits_for_day(THU.isoformat())["meals"]["value"] == 3
 
 
 def test_note_without_day_is_not_harvested(store):
@@ -81,7 +98,7 @@ def test_render_new_day_finalizes_yesterday_and_writes_reflection(store, setting
     render(settings, PROFILE, store, today=WED)
     note = settings.home_note
     text = edit(note.read_text(), "%%hb:reflection:start%%\n", "%%hb:reflection:start%%\nRan 5 miles.\n")
-    text = edit(text, "- [ ] **🏃 Run**", "- [x] **🏃 Run**")
+    text = edit(text, "- [ ] **🏃 Run** %%hb:run%%", "- [x] **🏃 Run** %%hb:run%%")
     note.write_text(text)
 
     render(settings, PROFILE, store, today=THU)

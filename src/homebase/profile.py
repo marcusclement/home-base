@@ -24,6 +24,7 @@ class Workout:
     kind: str  # "lift", "run" or "rest"
     name: str
     detail: str = ""
+    exercises: tuple[str, ...] = ()  # shown as a list under the workout checkbox
 
 
 @dataclass(frozen=True)
@@ -98,8 +99,11 @@ def parse_profile(raw: dict, source: str = "config") -> Profile:
             raise ConfigError(f"{source}: schedule.{day} is not a weekday name")
         if entry.get("kind") not in {"lift", "run", "rest"}:
             raise ConfigError(f"{source}: schedule.{day}.kind must be lift, run or rest")
+        exercises = entry.get("exercises", [])
+        if not isinstance(exercises, list) or not all(isinstance(e, str) for e in exercises):
+            raise ConfigError(f"{source}: schedule.{day}.exercises must be a list of strings")
         schedule[day] = Workout(entry["kind"], entry.get("name", entry["kind"].title()),
-                                entry.get("detail", ""))
+                                entry.get("detail", ""), tuple(exercises))
 
     habits = []
     for key, entry in raw.get("habits", {}).items():

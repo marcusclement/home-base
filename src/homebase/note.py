@@ -7,7 +7,9 @@ Flow of `homebase render`:
   4. build()    write today's note from config + database, then remember what it showed
 
 Lines the app reads carry a hidden Obsidian comment tag such as %%hb:project%%,
-so labels and emojis can change freely without breaking parsing.
+so labels and emojis can change freely without breaking parsing. Count habits are a
+list of checkboxes tagged %%hb-count:meals%%; the count is how many are checked, and
+there is always one spare box (the Obsidian hook re-renders to add one when all are full).
 """
 
 import re
@@ -24,7 +26,7 @@ from homebase.sources.whoop import local_day
 GRID_DAYS = 28
 DAY_RE = re.compile(r"^homebase_day:\s*(\d{4}-\d{2}-\d{2})\s*$", re.MULTILINE)
 CHECK_RE = re.compile(r"- \[([ xX])\] .*%%hb:(\w+)%%\s*$")
-COUNT_RE = re.compile(r":\s*(.*?)\s*%%hb:(\w+)%%\s*$")
+COUNT_RE = re.compile(r"- \[([ xX])\] .*%%hb-count:(\w+)%%\s*$")
 TEXT_RE = re.compile(r"%%hb:(\w+):start%%\n(.*?)%%hb:\1:end%%", re.DOTALL)
 
 
@@ -32,7 +34,7 @@ TEXT_RE = re.compile(r"%%hb:(\w+):start%%\n(.*?)%%hb:\1:end%%", re.DOTALL)
 class NoteState:
     day: str | None = None
     checks: dict[str, int] = field(default_factory=dict)
-    counts: dict[str, str] = field(default_factory=dict)  # raw text, validated in merge()
+    counts: dict[str, int] = field(default_factory=dict)
     texts: dict[str, str] = field(default_factory=dict)
 
 
@@ -50,7 +52,8 @@ def harvest(text: str) -> NoteState:
         if c := CHECK_RE.search(line):
             state.checks[c.group(2)] = int(c.group(1) in "xX")
         elif c := COUNT_RE.search(line):
-            state.counts[c.group(2)] = c.group(1)
+            key = c.group(2)
+            state.counts[key] = state.counts.get(key, 0) + int(c.group(1) in "xX")
     for key, body in TEXT_RE.findall(text):
         state.texts[key] = body.strip()
     return state
@@ -67,17 +70,8 @@ def merge(state: NoteState, profile: Profile, store: Store) -> list[str]:
     for key, value in state.checks.items():
         if profile.habit(key) and value != (shown.get(key, (0, None))[0] or 0):
             store.set_habit(state.day, key, value)
-    for key, raw in state.counts.items():
-        if not profile.habit(key):
-            continue
-        try:
-            value = int(raw or 0)
-            if value < 0:
-                raise ValueError
-        except ValueError:
-            warnings.append(f"{profile.habit(key).label}: {raw!r} is not a whole number, kept the saved value")
-            continue
-        if value != (shown.get(key, (0, None))[0] or 0):
+    for key, value in state.counts.items():
+        if profile.habit(key) and value != (shown.get(key, (0, None))[0] or 0):
             store.set_habit(state.day, key, value)
     for key, text in state.texts.items():
         if profile.habit(key) and text != (shown.get(key, (None, ""))[1] or ""):
@@ -192,15 +186,19 @@ def build(profile: Profile, store: Store, today: date, warnings: list[str]
         if h.type == "check":
             box = "x" if entry.get("value") else " "
             label = h.label
-            if h.key == workout.kind:
+            is_workout = h.key == workout.kind
+            if is_workout:
                 label = f"**{workout.name}**" + (f" · {workout.detail}" if workout.detail else "")
             elif h.optional or not profile.is_expected(h, today.weekday()):
                 label += " *(optional)*"
             todo.append(f"> - [{box}] {label} %%hb:{h.key}%%")
+            if is_workout:
+                todo += [f">     - {e}" for e in workout.exercises]
             shown[h.key] = (int(bool(entry.get("value"))), None)
         elif h.type == "count":
             n = entry.get("value") or 0
-            todo.append(f"> - {h.label}: {n} %%hb:{h.key}%%")
+            todo.append(f"> - {h.label}: **{n}**")
+            todo += [f">     - [{'x' if i < n else ' '}] {i + 1} %%hb-count:{h.key}%%" for i in range(n + 1)]
             shown[h.key] = (n, None)
 
     texts = []
@@ -210,6 +208,7 @@ def build(profile: Profile, store: Store, today: date, warnings: list[str]
             texts.append(f"---\n\n## {h.label}\n\n%%hb:{h.key}:start%%\n{body}\n%%hb:{h.key}:end%%")
             shown[h.key] = (None, body)
 
+    text_sections = "".join(t + "\n\n" for t in texts)
     warn = "".join(f"> [!warning] {w}\n" for w in warnings)
     goals = f"---\n\n## 🎯 Goals\n\n{profile.goals}\n\n" if profile.goals else ""
     nav = ("[[#📅 Today's Schedule|📅 Schedule]]   •   [[#😴 Last Night's Sleep|😴 Sleep]]"
@@ -251,9 +250,7 @@ theme: auto
 > [!todo] Today's plan · {workout.name}
 {chr(10).join(todo)}
 
-{chr(10).join(texts)}
-
-{goals}---
+{text_sections}{goals}---
 
 ## 📊 Habits
 

@@ -6,21 +6,78 @@ daily_todos = []
 # Shown as-is in the Goals section
 goals = """
 > [!success] Long Term Goals
-> - [ ] Run a marathon
 > - [ ] Bench 275 lbs
-> - [ ] Get to 170 lbs BW lean
+> - [ ] Run a sub 20 minute 5K
+> - [ ] Dunk a basketball
 """
 
-[schedule]
-monday    = { kind = "lift", name = "🏋️ Upper", detail = "Incline Smith Press · Lat Pulldown · Chest Supported Row · Lat Raises · Incline DB Curls" }
-tuesday   = { kind = "lift", name = "⚡ Lower", detail = "Trap Bar Deadlift · Box Jumps · Split Squat Jumps · Explosive Calf Raises · Abs" }
-wednesday = { kind = "run",  name = "🏃 Run" }
-thursday  = { kind = "lift", name = "💪 Push", detail = "Flat DB/Machine Press · Pec Deck · Shoulder Press · Tricep Ext. · Rope Pushdowns" }
-friday    = { kind = "lift", name = "🔙 Pull", detail = "Weighted Pull-Ups · T-Bar Row · Rear Delt Fly · Hammer Curls · Preacher Curls" }
-saturday  = { kind = "lift", name = "🦵 Legs", detail = "Hack Squat · RDL · Leg Extension · Hamstring Curl · Calf Raises" }
-sunday    = { kind = "run",  name = "🏃 Run" }
+# 5 Day Vertical Training Split (UL/PPL)
+[schedule.monday]
+kind = "lift"
+name = "🏋️ Upper"
+exercises = [
+  "Incline Smith Press · 2 × 5-8",
+  "Lat Pull-down (Wide) · 2 × 5-8",
+  "Chest Supported Row · 2 × 5-8",
+  "Lat Raises · 2 × 6-10 · high intensity",
+  "Incline DB Curls · 2 × 8-12 · controlled eccentric",
+  "Single Arm Tricep Ext. · 2 × 6-8",
+]
 
-# Types: check (done or not), count (log as many as you want), text, auto (from a data source).
+[schedule.tuesday]
+kind = "lift"
+name = "🦵 Lower 1 (Strength)"
+exercises = [
+  "Pendulum Squat · 2 × 6-8",
+  "RDL · 2 × 8",
+  "Leg Extension · 2 × 8",
+  "Seated Hamstring Curl · 2 × 8",
+  "Standing Calf Raises · 3 × 8-12",
+  "Tibialis Raise · 2 × 10 · superset with calves",
+]
+
+[schedule.wednesday]
+kind = "run"
+name = "🏃 Run (Cardio)"
+
+[schedule.thursday]
+kind = "lift"
+name = "💪 Push"
+exercises = [
+  "Incline Smith Press · 2 × 6-8",
+  "Pec Deck or Fly Machine · 2 × 6-8",
+  "Lat Raises · 2 × 8-10",
+  "Curl Bar Tricep Ext. · 2 × 10-12",
+  "Rope Tricep Pushdowns · 2 × 12-15",
+]
+
+[schedule.friday]
+kind = "lift"
+name = "🔙 Pull"
+exercises = [
+  "Weighted Pull-Ups · 2 × 8",
+  "Chest Supported T-Bar · 2 × 8",
+  "Rear Delt Fly (Machine) · 2 × 10",
+  "Hammer Curls · 2 × 10-12",
+  "Preacher Curls · 2 × 8",
+]
+
+[schedule.saturday]
+kind = "lift"
+name = "⚡ Lower 2 (Mobility/Plyo)"
+exercises = [
+  "Pogo Jumps · 3 × 12 · knees mostly straight, minimal ground time",
+  "Depth Jumps · 3 × 4 · step off box, explode up",
+  "Max Approach Jumps · 4 × 3 · max effort, 2-3 min rest",
+  "Trap Bar Jumps · 3 × 4 · explode up",
+  "Standing Calf Raises · 3 × 8-12",
+]
+
+[schedule.sunday]
+kind = "run"
+name = "🏃 Run (Cardio)"
+
+# Types: check (done or not), count (check off as many as you want), text, auto (from a data source).
 # optional = true means a day without it is not counted as a miss.
 [habits]
 project    = { type = "check", label = "💻 1 hour project time" }
@@ -28,5 +85,5 @@ lift       = { type = "check", label = "💪 Lift" }
 run        = { type = "check", label = "🏃 Run" }
 mobility   = { type = "check", label = "🧘 Mobility", optional = true }
 meals      = { type = "count", label = "🥗 Whole food meals" }
+journal    = { type = "check", label = "📝 Journal" }
 sleep      = { type = "auto",  label = "😴 Good sleep", source = "whoop", min = 70 }
-reflection = { type = "text",  label = "📝 Reflection" }

@@ -6,7 +6,7 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-from homebase import sync
+from homebase import schedule, sync
 from homebase.config import load_settings
 from homebase.db import Store
 from homebase.importers import import_habit_history
@@ -33,6 +33,15 @@ def cmd_render(args) -> int:
     for w in warnings:
         print(f"warning: {w}")  # stdout, so the Obsidian hook can count them
     print(f"Updated {settings.home_note}")
+    return 0
+
+
+def cmd_schedule(args) -> int:
+    if args.action == "install":
+        path = schedule.install(args.hours)
+        print(f"Installed {path}: homebase sync every {args.hours:g}h and at login")
+    else:
+        print("Removed" if schedule.uninstall() else "No schedule installed")
     return 0
 
 
@@ -127,6 +136,11 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("render", help="Save what you entered in the note, then write today's note")
     p.add_argument("--sync", action="store_true", help="Fetch new data first")
     p.set_defaults(func=cmd_render)
+
+    p = sub.add_parser("schedule", help="Run sync in the background (macOS launchd)")
+    p.add_argument("action", choices=["install", "uninstall"])
+    p.add_argument("--hours", type=float, default=3, help="Hours between syncs (default 3)")
+    p.set_defaults(func=cmd_schedule)
 
     p = sub.add_parser("status", help="Show last successful sync per source")
     p.set_defaults(func=cmd_status)
