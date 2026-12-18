@@ -28,8 +28,9 @@ SYNC = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint
 
 INSTRUCTIONS = """Personal health and habit data: today's workout and habit checklist, \
 a 28-day habit grid with streaks, WHOOP sleep and recovery, and Strava activities. \
-Use the get_ tools to answer questions. Only call log_habit or sync_now when the user \
-asks to log something or refresh data."""
+Use the get_ tools when a question is about the user's own data; answer general \
+questions directly. Only call log_habit or sync_now when the user asks to log something \
+or refresh data."""
 
 
 def parse_day(value: str | None) -> date:
@@ -42,6 +43,18 @@ def parse_day(value: str | None) -> date:
         return date.fromisoformat(value)
     except ValueError as e:
         raise ToolError(f"day must be 'today', 'yesterday' or YYYY-MM-DD, got {value!r}") from e
+
+
+LOG_HABIT_DOC = """Log a habit and update the Obsidian note. Only call when the user asks
+to log or change something. Check habits take value 1 (done) or 0 (undo). Count habits take
+delta (+1 adds one) or an exact value. day is 'today', 'yesterday' or YYYY-MM-DD; future
+days are rejected."""
+
+
+def habit_keys_doc(profile) -> str:
+    """The user's habit keys, so Claude can log without looking them up first."""
+    lines = [f"- {h.key} ({h.type}): {h.label}" for h in profile.habits if h.type != "auto"]
+    return "\n\nHabit keys:\n" + "\n".join(lines)
 
 
 def build_server(settings: Settings | None = None, profile_loader=load_profile,
@@ -82,10 +95,11 @@ def build_server(settings: Settings | None = None, profile_loader=load_profile,
     def get_today(day: str = "today") -> dict:
         """Get one day's plan and progress: the scheduled workout with its exercises, every
         habit with whether it is done (meals is a count), last night's WHOOP sleep and
-        recovery, and the user's goals. day is 'today', 'yesterday' or YYYY-MM-DD."""
-        d = parse_day(day)
-        if d > date.today():
-            raise ToolError("Cannot show a future day")
+        recovery, and the user's goals. day is 'today', 'yesterday', 'tomorrow' or
+        YYYY-MM-DD, up to 14 days ahead to see a planned workout."""
+        d = date.today() + timedelta(days=1) if day == "tomorrow" else parse_day(day)
+        if d > date.today() + timedelta(days=14):
+            raise ToolError("Can look at most 14 days ahead")
         p, s = profile(), store()
         return {"day": dashboard.day_view(p, s, d), "whoop": dashboard.whoop_summary(s),
                 "goals": dashboard.goals(p)}
@@ -121,14 +135,15 @@ def build_server(settings: Settings | None = None, profile_loader=load_profile,
             raise ToolError("days must be between 1 and 90")
         return dashboard.sleep_trend(store(), date.today(), days)
 
-    @server.tool(annotations=WRITE)
+    try:
+        log_doc = LOG_HABIT_DOC + habit_keys_doc(profile_loader())
+    except ConfigError:
+        log_doc = LOG_HABIT_DOC + "\n\nHabit keys are listed by get_today."
+
+    @server.tool(annotations=WRITE, description=log_doc)
     @logged
     def log_habit(habit: str, value: int | None = None, delta: int | None = None,
                   day: str = "today") -> dict:
-        """Log a habit and update the Obsidian note. Only call when the user asks to log
-        or change something. Check habits take value 1 (done) or 0 (undo). Count habits
-        like meals take delta (+1 adds one) or an exact value. Habit keys are listed by
-        get_today. day is 'today', 'yesterday' or YYYY-MM-DD; future days are rejected."""
         p, s = profile(), store()
         try:
             return actions.log_habit(settings, p, s, habit, parse_day(day), value=value,

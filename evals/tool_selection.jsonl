@@ -1,0 +1,20 @@
+{"id": "workout-today", "prompt": "What's my workout today?", "expect": ["get_today"]}
+{"id": "meals-today", "prompt": "How many whole food meals have I logged so far today?", "expect": ["get_today"]}
+{"id": "workout-tomorrow", "prompt": "What exercises am I doing tomorrow?", "expect": ["get_today"]}
+{"id": "recovery-morning", "prompt": "What was my recovery this morning?", "expect": ["get_today", "get_sleep_trend"]}
+{"id": "sleep-week", "prompt": "How has my sleep been this past week?", "expect": ["get_sleep_trend"]}
+{"id": "hrv-month", "prompt": "Is my HRV trending up or down over the last month?", "expect": ["get_sleep_trend"]}
+{"id": "sleep-vs-avg", "prompt": "How did I sleep last night compared to my usual?", "expect": ["get_sleep_trend"]}
+{"id": "lift-streak", "prompt": "What's my current lifting streak?", "expect": ["get_habit_history"]}
+{"id": "journal-count", "prompt": "How many days did I journal in the last 4 weeks?", "expect": ["get_habit_history"]}
+{"id": "runs-week", "prompt": "How many runs did I do this week?", "expect": ["get_recent_activities", "get_habit_history"]}
+{"id": "last-run-pace", "prompt": "What was my pace on my last run?", "expect": ["get_recent_activities"]}
+{"id": "5k-goal", "prompt": "Based on my recent runs, am I on track for a sub 20 minute 5K?", "expect": ["get_recent_activities"]}
+{"id": "log-meal", "prompt": "I just ate a whole food meal, log it", "expect": ["log_habit"], "args": {"habit": "meals", "delta": 1}}
+{"id": "log-two-meals", "prompt": "Add 2 whole food meals for today", "expect": ["log_habit"], "args": {"habit": "meals", "delta": 2}}
+{"id": "log-lift", "prompt": "Mark today's lift as done", "expect": ["log_habit"], "args": {"habit": "lift", "value": 1}}
+{"id": "log-journal-yesterday", "prompt": "I forgot to check off journaling yesterday, can you do it?", "expect": ["log_habit"], "args": {"habit": "journal", "value": 1, "day": "yesterday"}}
+{"id": "undo-mobility", "prompt": "Undo the mobility I logged today, I didn't actually do it", "expect": ["log_habit"], "args": {"habit": "mobility", "value": 0}}
+{"id": "sync-whoop", "prompt": "Pull my latest WHOOP data", "expect": ["sync_now"]}
+{"id": "strava-missing", "prompt": "My Strava run from this morning isn't showing up, refresh it", "expect": ["sync_now"]}
+{"id": "general-advice", "prompt": "What are some good accessory lifts to help my bench press?", "expect": []}

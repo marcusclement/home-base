@@ -92,6 +92,22 @@ Claude Desktop, in `~/Library/Application Support/Claude/claude_desktop_config.j
 }
 ```
 
+### Tool-selection eval
+
+`evals/tool_selection.jsonl` holds 20 prompts, each with the tool Claude should pick (or none, for general questions). `evals/run_tool_selection.py` sends each one to Claude Opus 5.5 with the server's real tool definitions, twice, and grades the first response in code. No tool is executed.
+
+| Run | Accuracy | Cost |
+|---|---|---|
+| `baseline` | 77.5% (31/40) | $0.31 |
+| `v2-descriptions` | 100% (40/40) | $0.36 |
+
+What changed between them:
+- Claude didn't know the habit keys, so it called `get_today` to look them up before logging. `log_habit` now lists the keys from your config in its description.
+- The server instructions said to use the tools to answer questions, so a general bench-press question triggered `get_today`. They now say to use them for questions about your own data.
+- The eval also exposed a bug: "what am I doing tomorrow?" picked `get_today`, which rejected future days. It now looks up to 14 days ahead.
+
+The changes were tuned on these same 20 prompts, so treat 100% as an upper bound, not a held-out score. Run it yourself with `pip install -e '.[eval]'`, an Anthropic API key, then `python evals/run_tool_selection.py --label mine`.
+
 ## Development
 
 ```bash

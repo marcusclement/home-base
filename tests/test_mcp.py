@@ -113,3 +113,18 @@ def test_calls_are_logged(env):
     lines = [json.loads(x) for x in (tmp / "logs" / "mcp.jsonl").read_text().splitlines()]
     assert [(x["tool"], x["ok"]) for x in lines] == [("get_today", True), ("log_habit", False)]
     assert lines[1]["args"]["habit"] == "nope"
+
+
+def test_get_today_can_look_ahead(env):
+    _, call, _, _ = env
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+    assert call("get_today", day="tomorrow")[1]["day"]["day"] == tomorrow
+    assert call("get_today", day=(date.today() + timedelta(days=15)).isoformat())[0]
+
+
+def test_log_habit_description_lists_keys(env):
+    server, *_ = env
+    tools = {t.name: t for t in anyio.run(server.list_tools)}
+    doc = tools["log_habit"].description
+    assert "- lift (check)" in doc and "- meals (count)" in doc
+    assert "sleep" not in doc  # auto habits can't be logged
