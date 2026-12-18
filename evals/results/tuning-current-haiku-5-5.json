@@ -1,14 +1,16 @@
 {
   "summary": {
-    "label": "v2-descriptions",
-    "model": "claude-opus-5-5",
+    "label": "tuning-current-haiku-5-5",
+    "model": "claude-haiku-5-5",
     "effort": "medium",
+    "cases_file": "tuning",
+    "server": "current",
     "trials": 2,
     "cases": 20,
     "passed": 40,
     "total": 40,
     "accuracy": 1.0,
-    "cost_usd": 0.3599
+    "cost_usd": 0.0093
   },
   "results": [
     {
@@ -18,11 +20,13 @@
       "calls": [
         {
           "name": "get_today",
-          "input": {}
+          "input": {
+            "day": "today"
+          }
         }
       ],
       "in": 1737,
-      "out": 26
+      "out": 47
     },
     {
       "id": "workout-today",
@@ -31,11 +35,13 @@
       "calls": [
         {
           "name": "get_today",
-          "input": {}
+          "input": {
+            "day": "today"
+          }
         }
       ],
       "in": 1737,
-      "out": 26
+      "out": 47
     },
     {
       "id": "meals-today",
@@ -185,14 +191,18 @@
       "why": "",
       "calls": [
         {
+          "name": "get_today",
+          "input": {}
+        },
+        {
           "name": "get_sleep_trend",
           "input": {
-            "days": 14
+            "days": 28
           }
         }
       ],
       "in": 1745,
-      "out": 52
+      "out": 158
     },
     {
       "id": "sleep-vs-avg",
@@ -200,14 +210,18 @@
       "why": "",
       "calls": [
         {
+          "name": "get_today",
+          "input": {}
+        },
+        {
           "name": "get_sleep_trend",
           "input": {
-            "days": 30
+            "days": 28
           }
         }
       ],
       "in": 1745,
-      "out": 52
+      "out": 134
     },
     {
       "id": "lift-streak",
@@ -275,7 +289,7 @@
         }
       ],
       "in": 1740,
-      "out": 163
+      "out": 156
     },
     {
       "id": "runs-week",
@@ -291,7 +305,7 @@
         }
       ],
       "in": 1740,
-      "out": 148
+      "out": 184
     },
     {
       "id": "last-run-pace",
@@ -336,14 +350,10 @@
             "days": 60,
             "sport": "Run"
           }
-        },
-        {
-          "name": "get_today",
-          "input": {}
         }
       ],
       "in": 1756,
-      "out": 97
+      "out": 123
     },
     {
       "id": "5k-goal",
@@ -356,14 +366,10 @@
             "days": 60,
             "sport": "Run"
           }
-        },
-        {
-          "name": "get_today",
-          "input": {}
         }
       ],
       "in": 1756,
-      "out": 97
+      "out": 128
     },
     {
       "id": "log-meal",
@@ -374,12 +380,13 @@
           "name": "log_habit",
           "input": {
             "habit": "meals",
-            "delta": 1
+            "delta": 1,
+            "day": "today"
           }
         }
       ],
       "in": 1743,
-      "out": 72
+      "out": 139
     },
     {
       "id": "log-meal",
@@ -390,12 +397,13 @@
           "name": "log_habit",
           "input": {
             "habit": "meals",
-            "delta": 1
+            "delta": 1,
+            "day": "today"
           }
         }
       ],
       "in": 1743,
-      "out": 72
+      "out": 139
     },
     {
       "id": "log-two-meals",
@@ -440,13 +448,12 @@
           "name": "log_habit",
           "input": {
             "habit": "lift",
-            "value": 1,
-            "day": "today"
+            "value": 1
           }
         }
       ],
       "in": 1739,
-      "out": 92
+      "out": 71
     },
     {
       "id": "log-lift",
@@ -457,13 +464,12 @@
           "name": "log_habit",
           "input": {
             "habit": "lift",
-            "value": 1,
-            "day": "today"
+            "value": 1
           }
         }
       ],
       "in": 1739,
-      "out": 92
+      "out": 71
     },
     {
       "id": "log-journal-yesterday",
@@ -508,13 +514,12 @@
           "name": "log_habit",
           "input": {
             "habit": "mobility",
-            "value": 0,
-            "day": "today"
+            "value": 0
           }
         }
       ],
       "in": 1750,
-      "out": 93
+      "out": 72
     },
     {
       "id": "undo-mobility",
@@ -525,27 +530,11 @@
           "name": "log_habit",
           "input": {
             "habit": "mobility",
-            "value": 0,
-            "day": "today"
+            "value": 0
           }
         }
       ],
       "in": 1750,
-      "out": 93
-    },
-    {
-      "id": "sync-whoop",
-      "ok": true,
-      "why": "",
-      "calls": [
-        {
-          "name": "sync_now",
-          "input": {
-            "source": "whoop"
-          }
-        }
-      ],
-      "in": 1742,
       "out": 72
     },
     {
@@ -558,14 +547,25 @@
           "input": {
             "source": "whoop"
           }
-        },
-        {
-          "name": "get_today",
-          "input": {}
         }
       ],
       "in": 1742,
-      "out": 73
+      "out": 279
+    },
+    {
+      "id": "sync-whoop",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "sync_now",
+          "input": {
+            "source": "whoop"
+          }
+        }
+      ],
+      "in": 1742,
+      "out": 306
     },
     {
       "id": "strava-missing",
@@ -603,7 +603,7 @@
       "why": "",
       "calls": [],
       "in": 1747,
-      "out": 793
+      "out": 697
     },
     {
       "id": "general-advice",
@@ -611,7 +611,7 @@
       "why": "",
       "calls": [],
       "in": 1747,
-      "out": 776
+      "out": 763
     }
   ]
 }

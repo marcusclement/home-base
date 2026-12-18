@@ -1,0 +1,20 @@
+{"id": "lift-or-run", "prompt": "Am I supposed to be lifting or running today?", "expect": ["get_today"]}
+{"id": "project-checked", "prompt": "Did I already check off my project hour?", "expect": ["get_today"]}
+{"id": "saturday-session", "prompt": "What does Saturday's session look like?", "expect": ["get_today"]}
+{"id": "go-hard", "prompt": "How rested am I? Should I go hard in the gym today?", "expect": ["get_today", "get_sleep_trend"]}
+{"id": "avg-rhr", "prompt": "What's my average resting heart rate been the last two weeks?", "expect": ["get_sleep_trend"]}
+{"id": "worst-night", "prompt": "Which night this week did I sleep the worst?", "expect": ["get_sleep_trend"]}
+{"id": "mobility-consistency", "prompt": "Have I been consistent with mobility lately?", "expect": ["get_habit_history"]}
+{"id": "longest-streak", "prompt": "Which of my habits has the longest streak going right now?", "expect": ["get_habit_history"]}
+{"id": "missed-lifts", "prompt": "How many lifts did I miss in the past month?", "expect": ["get_habit_history"]}
+{"id": "run-distance", "prompt": "How far did I run in total over the last two weeks?", "expect": ["get_recent_activities"]}
+{"id": "basketball", "prompt": "Did I play basketball this week?", "expect": ["get_recent_activities"]}
+{"id": "fastest-pace", "prompt": "What was my fastest pace on a run in the last month?", "expect": ["get_recent_activities"]}
+{"id": "clean-meal", "prompt": "Had another clean meal 🥗", "expect": ["log_habit"], "args": {"habit": "meals", "delta": 1}}
+{"id": "side-project", "prompt": "Finished my hour of coding on the side project", "expect": ["log_habit"], "args": {"habit": "project", "value": 1}}
+{"id": "run-check", "prompt": "Went for a run this morning, check it off", "expect": ["log_habit"], "args": {"habit": "run", "value": 1}}
+{"id": "meal-minus-one", "prompt": "Oops, I logged one meal too many today, take one off", "expect": ["log_habit"], "args": {"habit": "meals", "delta": -1}}
+{"id": "journal-date", "prompt": "Check off my journal for December 16, 2026", "expect": ["log_habit"], "args": {"habit": "journal", "value": 1, "day": "2026-12-16"}}
+{"id": "refresh", "prompt": "Refresh my data", "expect": ["sync_now"]}
+{"id": "protein-advice", "prompt": "How many grams of protein should I eat a day to build muscle?", "expect": []}
+{"id": "hrv-explain", "prompt": "Explain what HRV actually measures", "expect": []}

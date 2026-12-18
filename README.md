@@ -94,19 +94,26 @@ Claude Desktop, in `~/Library/Application Support/Claude/claude_desktop_config.j
 
 ### Tool-selection eval
 
-`evals/tool_selection.jsonl` holds 20 prompts, each with the tool Claude should pick (or none, for general questions). `evals/run_tool_selection.py` sends each one to Claude Opus 5.5 with the server's real tool definitions, twice, and grades the first response in code. No tool is executed.
+Two sets of 20 prompts, each with the tool Claude should pick (or none, for general questions):
+- `evals/tool_selection.jsonl` (**tuning**): the set the tool descriptions were improved on.
+- `evals/heldout_tool_selection.jsonl` (**held out**): written after the fixes and never used for tuning.
 
-| Run | Accuracy | Cost |
-|---|---|---|
-| `baseline` | 77.5% (31/40) | $0.31 |
-| `v2-descriptions` | 100% (40/40) | $0.36 |
+`evals/run_tool_selection.py` sends each prompt twice with the server's real tool definitions and grades Claude's first response in code. No tool is executed. `--server evals/mcp_server_v1.py` scores the tools as they were before the fixes.
 
-What changed between them:
-- Claude didn't know the habit keys, so it called `get_today` to look them up before logging. `log_habit` now lists the keys from your config in its description.
-- The server instructions said to use the tools to answer questions, so a general bench-press question triggered `get_today`. They now say to use them for questions about your own data.
+| Model | Tuning, before | Tuning, after | Held out, before | Held out, after | Cost per run |
+|---|---|---|---|---|---|
+| Haiku 5.5 | | 100% | 82.5% | 100% | $0.01 |
+| Sonnet 5.5 | | 100% | 85% | 100% | $0.18 |
+| Opus 5.5 | 77.5% | 100% | 77.5% | 100% | $0.36 |
+
+All runs at medium effort, 40 graded responses each. Results are in `evals/results/`.
+
+What the fixes were:
+- Claude didn't know the habit keys, so it called `get_today` to look them up instead of logging. `log_habit` now lists the keys from your config in its description.
+- The server instructions said to use the tools to answer questions, so general fitness questions triggered `get_today`. They now say to use them for questions about your own data.
 - The eval also exposed a bug: "what am I doing tomorrow?" picked `get_today`, which rejected future days. It now looks up to 14 days ahead.
 
-The changes were tuned on these same 20 prompts, so treat 100% as an upper bound, not a held-out score. Run it yourself with `pip install -e '.[eval]'`, an Anthropic API key, then `python evals/run_tool_selection.py --label mine`.
+The model doesn't matter much here: with good descriptions even Haiku gets every case right, at about a thirtieth of Opus's cost, so Haiku is the default. Run it with `pip install -e '.[eval]'`, an Anthropic API key, then `python evals/run_tool_selection.py --label mine --cases heldout`.
 
 ## Development
 

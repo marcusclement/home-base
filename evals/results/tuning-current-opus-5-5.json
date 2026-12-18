@@ -1,0 +1,619 @@
+{
+  "summary": {
+    "label": "tuning-current-opus-5-5",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "trials": 2,
+    "cases": 20,
+    "passed": 40,
+    "total": 40,
+    "accuracy": 1.0,
+    "cost_usd": 0.3599,
+    "cases_file": "tuning",
+    "server": "current"
+  },
+  "results": [
+    {
+      "id": "workout-today",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1737,
+      "out": 26
+    },
+    {
+      "id": "workout-today",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1737,
+      "out": 26
+    },
+    {
+      "id": "meals-today",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1745,
+      "out": 26
+    },
+    {
+      "id": "meals-today",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1745,
+      "out": 26
+    },
+    {
+      "id": "workout-tomorrow",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {
+            "day": "tomorrow"
+          }
+        }
+      ],
+      "in": 1744,
+      "out": 51
+    },
+    {
+      "id": "workout-tomorrow",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {
+            "day": "tomorrow"
+          }
+        }
+      ],
+      "in": 1744,
+      "out": 51
+    },
+    {
+      "id": "recovery-morning",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1740,
+      "out": 26
+    },
+    {
+      "id": "recovery-morning",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1740,
+      "out": 26
+    },
+    {
+      "id": "sleep-week",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_sleep_trend",
+          "input": {
+            "days": 7
+          }
+        }
+      ],
+      "in": 1741,
+      "out": 52
+    },
+    {
+      "id": "sleep-week",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_sleep_trend",
+          "input": {
+            "days": 7
+          }
+        }
+      ],
+      "in": 1741,
+      "out": 52
+    },
+    {
+      "id": "hrv-month",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_sleep_trend",
+          "input": {
+            "days": 30
+          }
+        }
+      ],
+      "in": 1746,
+      "out": 52
+    },
+    {
+      "id": "hrv-month",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_sleep_trend",
+          "input": {
+            "days": 30
+          }
+        }
+      ],
+      "in": 1746,
+      "out": 52
+    },
+    {
+      "id": "sleep-vs-avg",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_sleep_trend",
+          "input": {
+            "days": 14
+          }
+        }
+      ],
+      "in": 1745,
+      "out": 52
+    },
+    {
+      "id": "sleep-vs-avg",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_sleep_trend",
+          "input": {
+            "days": 30
+          }
+        }
+      ],
+      "in": 1745,
+      "out": 52
+    },
+    {
+      "id": "lift-streak",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_habit_history",
+          "input": {}
+        }
+      ],
+      "in": 1740,
+      "out": 29
+    },
+    {
+      "id": "lift-streak",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_habit_history",
+          "input": {}
+        }
+      ],
+      "in": 1740,
+      "out": 29
+    },
+    {
+      "id": "journal-count",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_habit_history",
+          "input": {}
+        }
+      ],
+      "in": 1747,
+      "out": 29
+    },
+    {
+      "id": "journal-count",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_habit_history",
+          "input": {}
+        }
+      ],
+      "in": 1747,
+      "out": 29
+    },
+    {
+      "id": "runs-week",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_recent_activities",
+          "input": {
+            "days": 7,
+            "sport": "Run"
+          }
+        }
+      ],
+      "in": 1740,
+      "out": 163
+    },
+    {
+      "id": "runs-week",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_recent_activities",
+          "input": {
+            "days": 7,
+            "sport": "Run"
+          }
+        }
+      ],
+      "in": 1740,
+      "out": 148
+    },
+    {
+      "id": "last-run-pace",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_recent_activities",
+          "input": {
+            "days": 30,
+            "sport": "Run"
+          }
+        }
+      ],
+      "in": 1740,
+      "out": 74
+    },
+    {
+      "id": "last-run-pace",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_recent_activities",
+          "input": {
+            "days": 30,
+            "sport": "Run"
+          }
+        }
+      ],
+      "in": 1740,
+      "out": 74
+    },
+    {
+      "id": "5k-goal",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_recent_activities",
+          "input": {
+            "days": 60,
+            "sport": "Run"
+          }
+        },
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1756,
+      "out": 97
+    },
+    {
+      "id": "5k-goal",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_recent_activities",
+          "input": {
+            "days": 60,
+            "sport": "Run"
+          }
+        },
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1756,
+      "out": 97
+    },
+    {
+      "id": "log-meal",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "meals",
+            "delta": 1
+          }
+        }
+      ],
+      "in": 1743,
+      "out": 72
+    },
+    {
+      "id": "log-meal",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "meals",
+            "delta": 1
+          }
+        }
+      ],
+      "in": 1743,
+      "out": 72
+    },
+    {
+      "id": "log-two-meals",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "meals",
+            "delta": 2,
+            "day": "today"
+          }
+        }
+      ],
+      "in": 1742,
+      "out": 93
+    },
+    {
+      "id": "log-two-meals",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "meals",
+            "delta": 2,
+            "day": "today"
+          }
+        }
+      ],
+      "in": 1742,
+      "out": 93
+    },
+    {
+      "id": "log-lift",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "lift",
+            "value": 1,
+            "day": "today"
+          }
+        }
+      ],
+      "in": 1739,
+      "out": 92
+    },
+    {
+      "id": "log-lift",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "lift",
+            "value": 1,
+            "day": "today"
+          }
+        }
+      ],
+      "in": 1739,
+      "out": 92
+    },
+    {
+      "id": "log-journal-yesterday",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "journal",
+            "value": 1,
+            "day": "yesterday"
+          }
+        }
+      ],
+      "in": 1750,
+      "out": 95
+    },
+    {
+      "id": "log-journal-yesterday",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "journal",
+            "value": 1,
+            "day": "yesterday"
+          }
+        }
+      ],
+      "in": 1750,
+      "out": 95
+    },
+    {
+      "id": "undo-mobility",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "mobility",
+            "value": 0,
+            "day": "today"
+          }
+        }
+      ],
+      "in": 1750,
+      "out": 93
+    },
+    {
+      "id": "undo-mobility",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "mobility",
+            "value": 0,
+            "day": "today"
+          }
+        }
+      ],
+      "in": 1750,
+      "out": 93
+    },
+    {
+      "id": "sync-whoop",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "sync_now",
+          "input": {
+            "source": "whoop"
+          }
+        }
+      ],
+      "in": 1742,
+      "out": 72
+    },
+    {
+      "id": "sync-whoop",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "sync_now",
+          "input": {
+            "source": "whoop"
+          }
+        },
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1742,
+      "out": 73
+    },
+    {
+      "id": "strava-missing",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "sync_now",
+          "input": {
+            "source": "strava"
+          }
+        }
+      ],
+      "in": 1750,
+      "out": 49
+    },
+    {
+      "id": "strava-missing",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "sync_now",
+          "input": {
+            "source": "strava"
+          }
+        }
+      ],
+      "in": 1750,
+      "out": 49
+    },
+    {
+      "id": "general-advice",
+      "ok": true,
+      "why": "",
+      "calls": [],
+      "in": 1747,
+      "out": 793
+    },
+    {
+      "id": "general-advice",
+      "ok": true,
+      "why": "",
+      "calls": [],
+      "in": 1747,
+      "out": 776
+    }
+  ]
+}

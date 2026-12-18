@@ -1,0 +1,595 @@
+{
+  "summary": {
+    "label": "heldout-current-haiku-5-5",
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "cases_file": "heldout",
+    "server": "current",
+    "trials": 2,
+    "cases": 20,
+    "passed": 40,
+    "total": 40,
+    "accuracy": 1.0,
+    "cost_usd": 0.0094
+  },
+  "results": [
+    {
+      "id": "lift-or-run",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1745,
+      "out": 26
+    },
+    {
+      "id": "lift-or-run",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1745,
+      "out": 26
+    },
+    {
+      "id": "project-checked",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1741,
+      "out": 26
+    },
+    {
+      "id": "project-checked",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {}
+        }
+      ],
+      "in": 1741,
+      "out": 26
+    },
+    {
+      "id": "saturday-session",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {
+            "day": "2026-12-19"
+          }
+        }
+      ],
+      "in": 1741,
+      "out": 52
+    },
+    {
+      "id": "saturday-session",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {
+            "day": "2026-12-19"
+          }
+        }
+      ],
+      "in": 1741,
+      "out": 52
+    },
+    {
+      "id": "go-hard",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "get_sleep_trend",
+          "input": {
+            "days": 14
+          }
+        }
+      ],
+      "in": 1748,
+      "out": 145
+    },
+    {
+      "id": "go-hard",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_today",
+          "input": {}
+        },
+        {
+          "name": "get_sleep_trend",
+          "input": {
+            "days": 14
+          }
+        }
+      ],
+      "in": 1748,
+      "out": 137
+    },
+    {
+      "id": "avg-rhr",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_sleep_trend",
+          "input": {
+            "days": 14
+          }
+        }
+      ],
+      "in": 1748,
+      "out": 52
+    },
+    {
+      "id": "avg-rhr",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_sleep_trend",
+          "input": {
+            "days": 14
+          }
+        }
+      ],
+      "in": 1748,
+      "out": 52
+    },
+    {
+      "id": "worst-night",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_sleep_trend",
+          "input": {
+            "days": 7
+          }
+        }
+      ],
+      "in": 1744,
+      "out": 239
+    },
+    {
+      "id": "worst-night",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_sleep_trend",
+          "input": {
+            "days": 7
+          }
+        }
+      ],
+      "in": 1744,
+      "out": 139
+    },
+    {
+      "id": "mobility-consistency",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_habit_history",
+          "input": {}
+        }
+      ],
+      "in": 1744,
+      "out": 29
+    },
+    {
+      "id": "mobility-consistency",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_habit_history",
+          "input": {}
+        }
+      ],
+      "in": 1744,
+      "out": 29
+    },
+    {
+      "id": "longest-streak",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_habit_history",
+          "input": {}
+        }
+      ],
+      "in": 1746,
+      "out": 29
+    },
+    {
+      "id": "longest-streak",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_habit_history",
+          "input": {}
+        }
+      ],
+      "in": 1746,
+      "out": 29
+    },
+    {
+      "id": "missed-lifts",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_habit_history",
+          "input": {}
+        }
+      ],
+      "in": 1744,
+      "out": 29
+    },
+    {
+      "id": "missed-lifts",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_habit_history",
+          "input": {}
+        }
+      ],
+      "in": 1744,
+      "out": 29
+    },
+    {
+      "id": "run-distance",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_recent_activities",
+          "input": {
+            "days": 14,
+            "sport": "Run"
+          }
+        }
+      ],
+      "in": 1745,
+      "out": 74
+    },
+    {
+      "id": "run-distance",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_recent_activities",
+          "input": {
+            "days": 14,
+            "sport": "Run"
+          }
+        }
+      ],
+      "in": 1745,
+      "out": 74
+    },
+    {
+      "id": "basketball",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_recent_activities",
+          "input": {
+            "days": 7
+          }
+        }
+      ],
+      "in": 1740,
+      "out": 221
+    },
+    {
+      "id": "basketball",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_recent_activities",
+          "input": {
+            "days": 7
+          }
+        }
+      ],
+      "in": 1740,
+      "out": 156
+    },
+    {
+      "id": "fastest-pace",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_recent_activities",
+          "input": {
+            "days": 30,
+            "sport": "Run"
+          }
+        }
+      ],
+      "in": 1746,
+      "out": 74
+    },
+    {
+      "id": "fastest-pace",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "get_recent_activities",
+          "input": {
+            "days": 30,
+            "sport": "Run"
+          }
+        }
+      ],
+      "in": 1746,
+      "out": 74
+    },
+    {
+      "id": "clean-meal",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "meals",
+            "delta": 1
+          }
+        }
+      ],
+      "in": 1741,
+      "out": 96
+    },
+    {
+      "id": "clean-meal",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "meals",
+            "delta": 1
+          }
+        }
+      ],
+      "in": 1741,
+      "out": 96
+    },
+    {
+      "id": "side-project",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "project",
+            "value": 1
+          }
+        }
+      ],
+      "in": 1743,
+      "out": 70
+    },
+    {
+      "id": "side-project",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "project",
+            "value": 1
+          }
+        }
+      ],
+      "in": 1743,
+      "out": 70
+    },
+    {
+      "id": "run-check",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "run",
+            "value": 1
+          }
+        }
+      ],
+      "in": 1742,
+      "out": 70
+    },
+    {
+      "id": "run-check",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "run",
+            "value": 1
+          }
+        }
+      ],
+      "in": 1742,
+      "out": 70
+    },
+    {
+      "id": "meal-minus-one",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "meals",
+            "delta": -1,
+            "day": "today"
+          }
+        }
+      ],
+      "in": 1747,
+      "out": 133
+    },
+    {
+      "id": "meal-minus-one",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "meals",
+            "delta": -1,
+            "day": "today"
+          }
+        }
+      ],
+      "in": 1747,
+      "out": 133
+    },
+    {
+      "id": "journal-date",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "journal",
+            "value": 1,
+            "day": "2026-12-16"
+          }
+        }
+      ],
+      "in": 1744,
+      "out": 97
+    },
+    {
+      "id": "journal-date",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "log_habit",
+          "input": {
+            "habit": "journal",
+            "value": 1,
+            "day": "2026-12-16"
+          }
+        }
+      ],
+      "in": 1744,
+      "out": 97
+    },
+    {
+      "id": "refresh",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "sync_now",
+          "input": {
+            "source": "all"
+          }
+        }
+      ],
+      "in": 1736,
+      "out": 48
+    },
+    {
+      "id": "refresh",
+      "ok": true,
+      "why": "",
+      "calls": [
+        {
+          "name": "sync_now",
+          "input": {
+            "source": "all"
+          }
+        }
+      ],
+      "in": 1736,
+      "out": 48
+    },
+    {
+      "id": "protein-advice",
+      "ok": true,
+      "why": "",
+      "calls": [],
+      "in": 1749,
+      "out": 358
+    },
+    {
+      "id": "protein-advice",
+      "ok": true,
+      "why": "",
+      "calls": [],
+      "in": 1749,
+      "out": 426
+    },
+    {
+      "id": "hrv-explain",
+      "ok": true,
+      "why": "",
+      "calls": [],
+      "in": 1741,
+      "out": 686
+    },
+    {
+      "id": "hrv-explain",
+      "ok": true,
+      "why": "",
+      "calls": [],
+      "in": 1741,
+      "out": 620
+    }
+  ]
+}

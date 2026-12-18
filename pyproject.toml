@@ -30,6 +30,7 @@ packages = ["src/homebase"]
 
 [tool.ruff]
 line-length = 100
+extend-exclude = ["evals/mcp_server_v1.py"]  # frozen copy of the server at 5d408f5, for the eval
 
 [tool.pytest.ini_options]
 filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
