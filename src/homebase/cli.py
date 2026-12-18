@@ -68,6 +68,13 @@ def cmd_serve(args) -> int:
     return 0
 
 
+def cmd_mcp(args) -> int:
+    from homebase.mcp_server import main as run_mcp  # imported here so other commands start fast
+
+    run_mcp()  # stdio: stdout belongs to the MCP protocol, so nothing else may print
+    return 0
+
+
 def cmd_status(args) -> int:
     settings = load_settings()
     store = Store(settings.db_path)
@@ -166,6 +173,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--open", action="store_true", help="Open it in your browser")
     p.set_defaults(func=cmd_serve)
+
+    p = sub.add_parser("mcp", help="Run the MCP server over stdio (for Claude Code / Desktop)")
+    p.set_defaults(func=cmd_mcp)
 
     p = sub.add_parser("status", help="Show last successful sync per source")
     p.set_defaults(func=cmd_status)

@@ -5,7 +5,7 @@ browser: the Host header must be localhost (blocks DNS rebinding), and writes mu
 JSON (a plain cross-site form cannot send that without a CORS preflight, which we never
 allow).
 
-Every change also re-renders the Obsidian note (best effort), so both views stay in step.
+Every change also re-renders (see actions.py) the Obsidian note (best effort), so both views stay in step.
 """
 
 from datetime import date
@@ -17,10 +17,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from homebase import dashboard, entries, sync
+from homebase import actions, dashboard, entries, sync
 from homebase.config import Settings, load_settings
 from homebase.db import Store
-from homebase.note import render, save_edits
 from homebase.profile import ConfigError, load_profile
 
 STATIC = Path(__file__).parent / "static"
@@ -55,15 +54,6 @@ def create_app(settings: Settings | None = None, profile_loader=load_profile,
         except ConfigError as e:
             raise HTTPException(500, f"Config error: {e}") from e
 
-    def sync_note() -> dict:
-        if not render_note:
-            return {"ok": True, "skipped": True}
-        try:
-            render(settings, profile(), store())
-            return {"ok": True}
-        except Exception as e:  # noqa: BLE001 - reported to the page, never fatal
-            return {"ok": False, "error": f"{type(e).__name__}: {e}"}
-
     @app.get("/api/dashboard")
     def get_dashboard(day: date | None = None) -> dict:
         p, s, today = profile(), store(), date.today()
@@ -82,24 +72,15 @@ def create_app(settings: Settings | None = None, profile_loader=load_profile,
 
     @app.post("/api/habits/{key}")
     def update_habit(key: str, body: HabitUpdate) -> dict:
-        # Pick up unsaved edits from the note first, so "+1 meal" adds to what you
-        # checked in Obsidian instead of being overwritten by it on the re-render.
-        if render_note:
-            try:
-                save_edits(settings, profile(), store())
-            except Exception:  # noqa: BLE001, S110 - the re-render below reports note problems
-                pass
         try:
-            entry = entries.update(profile(), store(), key, body.day,
-                                   value=body.value, delta=body.delta, text=body.text)
+            return actions.log_habit(settings, profile(), store(), key, body.day, value=body.value,
+                                     delta=body.delta, text=body.text, render_note=render_note)
         except entries.EntryError as e:
             raise HTTPException(400, str(e)) from e
-        return {"entry": entry, "note": sync_note()}
 
     @app.post("/api/sync")
     def run_sync() -> dict:
-        results = sync.run(settings, list(sync.SOURCES))
-        return {"results": [r.__dict__ for r in results], "note": sync_note()}
+        return actions.sync_now(settings, profile(), store(), list(sync.SOURCES), render_note)
 
     @app.get("/")
     def index() -> FileResponse:

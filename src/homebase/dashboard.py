@@ -126,10 +126,33 @@ def whoop_summary(store: Store) -> dict:
     return out
 
 
+def sleep_trend(store: Store, today: date, days: int) -> list[dict]:
+    """One row per night (naps skipped), oldest first, with that night's recovery."""
+    start = (today - timedelta(days=days - 1)).isoformat()
+    out = []
+    for day, sleep in store.records_between("whoop", "sleep", start, today.isoformat()):
+        if sleep.get("nap"):
+            continue
+        score = sleep.get("score") or {}
+        stages = score.get("stage_summary") or {}
+        rec = (store.latest("whoop", "recovery", {"sleep_id": sleep["id"]}) or {}).get("score") or {}
+        asleep = stages.get("total_in_bed_time_milli", 0) - stages.get("total_awake_time_milli", 0)
+        out.append({
+            "day": day,
+            "performance": score.get("sleep_performance_percentage"),
+            "asleep_h": round(asleep / 3_600_000, 2) if asleep else None,
+            "recovery": rec.get("recovery_score"),
+            "hrv": round(rec["hrv_rmssd_milli"], 1) if rec.get("hrv_rmssd_milli") else None,
+            "rhr": round(rec["resting_heart_rate"]) if rec.get("resting_heart_rate") else None,
+        })
+    return out
+
+
 # ---- Strava ----
 
-def activities(profile: Profile, store: Store, today: date) -> list[dict]:
-    start = (today - timedelta(days=ACTIVITY_DAYS - 1)).isoformat()
+def activities(profile: Profile, store: Store, today: date,
+               days: int = ACTIVITY_DAYS) -> list[dict]:
+    start = (today - timedelta(days=days - 1)).isoformat()
     rows = [a for _, a in store.records_between("strava", "activity", start, today.isoformat())
             if a.get("sport_type") not in profile.activities_hide]
     out = []

@@ -8,7 +8,8 @@ A personal health and productivity dashboard. It syncs WHOOP and Strava data (Go
 WHOOP, Strava ─► homebase sync ─► SQLite (~/.local/share/homebase)
                                  │
 Obsidian note ◄─ homebase render ┤   reads your checkboxes first, then writes today's note
-Web dashboard ◄─ homebase serve  ┘   http://127.0.0.1:8765, edits re-render the note
+Web dashboard ◄─ homebase serve  ┤   http://127.0.0.1:8765, edits re-render the note
+Claude        ◄─ homebase mcp    ┘   stdio MCP server, same data and rules
 ```
 
 - `sync` only talks to APIs and the database, so it can run in the background without access to your vault.
@@ -36,6 +37,7 @@ homebase schedule install                                # background sync every
 | `homebase render [--sync]` | Save your note entries, then write today's note |
 | `homebase render --save-only` | Save note entries without rewriting the note |
 | `homebase serve [--open]` | Web dashboard on 127.0.0.1:8765 |
+| `homebase mcp` | MCP server over stdio, for Claude Code and Claude Desktop |
 | `homebase log meals +1` | Log a habit: `true`/`false`, a number, `+N`, or text |
 | `homebase config` | Validate and show your config |
 | `homebase schedule install [--hours 3]` | Run sync in the background with launchd (macOS) |
@@ -60,6 +62,35 @@ A habit named after a workout kind (`lift`, `run`) only counts as missed on days
 `homebase serve --open` starts it on `127.0.0.1` only, since it has no login. Other websites cannot drive it through your browser: requests must carry a localhost `Host` header (blocks DNS rebinding) and writes must be JSON (blocks cross-site form posts).
 
 Changes made in the dashboard re-render the Obsidian note. Before applying a change, it saves any unsaved edits from the note, so nothing you checked in Obsidian is lost.
+
+## MCP server
+
+Lets Claude answer questions like "how has my sleep been this week?" or log "add a meal" for you. It runs locally over stdio, so your data never leaves your machine except as tool results in your Claude conversation.
+
+| Tool | Kind | What it does |
+|---|---|---|
+| `get_today` | read | Workout, habits, last night's sleep and goals for a day |
+| `get_habit_history` | read | 28-day grid with streaks |
+| `get_recent_activities` | read | Strava activities, optional sport filter |
+| `get_sleep_trend` | read | Sleep and recovery per night |
+| `log_habit` | write | Same validation as the CLI and web app, then re-renders the note |
+| `sync_now` | write | Fetch WHOOP and Strava now |
+
+Write tools are marked with MCP tool annotations, so clients ask before running them. Every call is logged to `~/.local/share/homebase/logs/mcp.jsonl`.
+
+Claude Code:
+
+```
+claude mcp add homebase --scope user -- /path/to/home-base/.venv/bin/homebase mcp
+```
+
+Claude Desktop, in `~/Library/Application Support/Claude/claude_desktop_config.json`:
+
+```json
+"mcpServers": {
+  "homebase": { "command": "/path/to/home-base/.venv/bin/homebase", "args": ["mcp"] }
+}
+```
 
 ## Development
 
