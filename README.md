@@ -129,6 +129,10 @@ What the fixes were:
 
 The model doesn't matter much here: with good descriptions even Haiku gets every case right, at about a thirtieth of Opus's cost, so Haiku is the default. Run it with `pip install -e '.[eval]'`, an Anthropic API key, then `python evals/run_tool_selection.py --label mine --cases heldout`.
 
+## Trademarks
+
+The WHOOP wordmark and the "Powered by Strava" logo in `src/homebase/web/static/brand/` are the official files from each company's developer site, used unmodified to credit where the data comes from, following their brand guidelines. They belong to WHOOP, Inc. and Strava, Inc. This project is not made or endorsed by either company.
+
 ## Development
 
 CI runs ruff and pytest on Python 3.11, 3.12 and 3.13 for every push and pull request. The tests fake the WHOOP and Strava APIs, the Keychain and the vault, so they need no secrets. The eval is not in CI because it calls the Anthropic API.

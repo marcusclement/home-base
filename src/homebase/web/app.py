@@ -44,6 +44,15 @@ def create_app(settings: Settings | None = None, profile_loader=load_profile,
             return JSONResponse({"detail": "Writes must be application/json"}, status_code=415)
         return await call_next(request)
 
+    @app.middleware("http")
+    async def revalidate_static(request: Request, call_next):
+        # The page and its files change with each release: make browsers check instead of
+        # showing a stale cached copy
+        response = await call_next(request)
+        if request.url.path == "/" or request.url.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
     def store() -> Store:
         # One connection per request: sqlite3 connections should not be shared across threads
         return Store(settings.db_path)

@@ -143,13 +143,16 @@ function renderSleep() {
     $("sleep").innerHTML = `<p class="empty">${error ? `WHOOP sync failed: ${esc(error)}` : "No WHOOP data yet."}</p>`;
     return;
   }
-  const grade = (v, hi, lo) => (v == null ? "" : v >= hi ? "good" : v >= lo ? "mid" : "bad");
   const stat = (v, k, cls) => `<div class="stat ${cls}"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+  // WHOOP's own recovery colors and ranges (brand guidelines): never recolor their scores
+  const recoveryZone = (v) => (v == null ? "" : v >= 67 ? "high" : v >= 34 ? "medium" : "low");
+  const recovery = sleep.recovery == null ? "…"
+    : `<span class="zone ${recoveryZone(sleep.recovery)}"></span>${sleep.recovery}%`;
   const row = (k, v) => `<div><span>${k}</span><span>${v}</span></div>`;
   $("sleep").innerHTML = `
     <div class="stats">
-      ${stat(sleep.recovery == null ? "…" : `${sleep.recovery}%`, "Recovery", grade(sleep.recovery, 67, 34))}
-      ${stat(`${Math.round(sleep.performance)}%`, "Sleep", grade(sleep.performance, 85, 70))}
+      ${stat(recovery, "Recovery", "")}
+      ${stat(`${Math.round(sleep.performance)}%`, "Sleep", "whoop-sleep")}
       ${stat(sleep.hrv == null ? "…" : sleep.hrv, "HRV ms", "")}
     </div>
     <div class="rows">
@@ -160,11 +163,16 @@ function renderSleep() {
     ${error ? `<p class="muted">Last sync failed: ${esc(error)}</p>` : ""}`;
 }
 
+// Strava's guidelines require this exact link text for links back to their data
+const stravaLink = (id) => (/^\d+$/.test(id)
+  ? ` · <a class="strava-link" href="https://www.strava.com/activities/${id}" target="_blank" rel="noopener">View on Strava</a>`
+  : "");
+
 function renderActivities() {
   const acts = state.activities;
   $("activities").innerHTML = acts.length ? acts.map((a) => `
     <li><span>${a.emoji}</span>
-      <span>${esc(a.name)}<div class="sub">${shortDay(a.day)}</div></span>
+      <span>${esc(a.name)}<div class="sub">${shortDay(a.day)}${stravaLink(a.id)}</div></span>
       <span class="right">${fmtDur(a.moving_s)}${a.miles ? `<br>${a.miles.toFixed(2)} mi` : ""}${a.pace_s_per_mi ? `<br>${fmtPace(a.pace_s_per_mi)}` : ""}</span>
     </li>`).join("") : `<li class="empty">No activities in the last 7 days.</li>`;
 }

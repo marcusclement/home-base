@@ -108,3 +108,12 @@ def test_demo_data_fills_the_dashboard(tmp_path):
     assert data["activities"] and len(data["grid"]) == 7
     assert any(c["state"] == "done" for h in data["grid"] for c in h["cells"])
     assert c.post("/api/sync", json={}).json()["results"] == []  # demo never syncs
+
+
+def test_partner_logos_are_served_and_page_revalidates(client):
+    c, _ = client
+    for name in ("whoop-wordmark-white", "whoop-wordmark-black", "powered-by-strava-orange",
+                 "powered-by-strava-white"):
+        r = c.get(f"/static/brand/{name}.svg")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg")
+    assert c.get("/").headers["cache-control"] == "no-cache"
