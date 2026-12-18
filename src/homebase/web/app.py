@@ -77,7 +77,9 @@ def create_app(settings: Settings | None = None, profile_loader=load_profile,
             "grid": dashboard.grid(p, s, today),
             "goals": dashboard.goals(p),
             "briefing": s.get_briefing(day.isoformat()),
-            "syncs": dashboard.last_syncs(s, list(sync.SOURCES) + (["briefing"] if p.briefing else [])),
+            "calendar": dashboard.events_for(s, day) if dashboard.calendar_connected(s) else None,
+            "syncs": dashboard.last_syncs(
+                s, sync.configured(settings) + (["briefing"] if p.briefing else [])),
         }
 
     @app.post("/api/habits/{key}")
@@ -92,7 +94,7 @@ def create_app(settings: Settings | None = None, profile_loader=load_profile,
     def run_sync() -> dict:
         if demo:  # never reach the real APIs or Keychain tokens from demo data
             return {"results": [], "note": {"ok": True, "skipped": True}}
-        return actions.sync_now(settings, profile(), store(), list(sync.SOURCES), render_note)
+        return actions.sync_now(settings, profile(), store(), sync.configured(settings), render_note)
 
     @app.get("/")
     def index() -> FileResponse:

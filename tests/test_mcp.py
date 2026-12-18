@@ -46,7 +46,7 @@ def test_tools_are_listed_with_read_and_write_hints(env):
     server, *_ = env
     tools = {t.name: t for t in anyio.run(server.list_tools)}
     assert set(tools) == {"get_today", "get_habit_history", "get_recent_activities",
-                          "get_sleep_trend", "log_habit", "sync_now"}
+                          "get_sleep_trend", "get_calendar", "log_habit", "sync_now"}
     for name in ("get_today", "get_habit_history", "get_recent_activities", "get_sleep_trend"):
         assert tools[name].annotations.read_only_hint is True
     for name in ("log_habit", "sync_now"):
@@ -128,3 +128,22 @@ def test_log_habit_description_lists_keys(env):
     doc = tools["log_habit"].description
     assert "- lift (check)" in doc and "- meals (count)" in doc
     assert "sleep" not in doc  # auto habits can't be logged
+
+
+def test_calendar_tools(env):
+    _, call, store, _ = env
+    failed, text = call("get_calendar")
+    assert failed and "homebase auth google" in text
+    _, today = call("get_today")
+    assert today["events"] is None  # not connected
+    start = f"{TODAY}T09:00:00-08:00"
+    store.upsert("google", "event", [("primary:1", TODAY, {
+        "calendar": "primary", "title": "Standup", "start": start, "end": f"{TODAY}T09:15:00-08:00",
+        "all_day": False, "location": ""})])
+    store.log_run("google", start, 10, 1, None)
+    _, days = call("get_calendar", days=3)
+    assert len(days) == 3 and days[0]["day"] == TODAY and days[0]["events"][0]["title"] == "Standup"
+    _, today = call("get_today")
+    assert [e["title"] for e in today["events"]] == ["Standup"]
+    failed, text = call("get_calendar", days=9)
+    assert failed and "between 1 and 8" in text

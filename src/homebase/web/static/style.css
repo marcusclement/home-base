@@ -211,3 +211,10 @@ summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 
 .briefing { max-width: 1080px; margin: 12px auto 0; } /* lines up with .layout's padded width */
 .briefing p { margin: 0; line-height: 1.55; white-space: pre-wrap; }
+
+.schedule { list-style: none; margin: 0; padding: 0; }
+.schedule li { display: grid; grid-template-columns: 128px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.schedule li:first-child { border-top: 0; }
+.schedule .time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.schedule .sub { color: var(--muted); font-size: 13px; }
+.schedule .empty { display: block; color: var(--muted); }

@@ -60,13 +60,23 @@ def login(provider="whoop", reply=None, status=200, body=None, timeout=5):
     return tokens, seen, route
 
 
-@pytest.mark.parametrize("provider, state_len", [("whoop", 8), ("strava", 32)])
+@pytest.mark.parametrize("provider, state_len", [("whoop", 8), ("strava", 32), ("google", 32)])
 def test_login_stores_refresh_token(provider, state_len):
     tokens, seen, route = login(provider)
     assert tokens.saved == {provider: "r1"}
     assert len(seen["state"]) == state_len and seen["client_id"] == "id"
     sent = parse_qs(route.calls[0].request.content.decode())
     assert sent["code"] == ["abc"] and sent["grant_type"] == ["authorization_code"]
+    if provider == "google":  # PKCE: the verifier sent at the end matches the challenge at the start
+        assert seen["code_challenge"] == oauth.pkce_challenge(sent["code_verifier"][0])
+        assert seen["code_challenge_method"] == "S256" and seen["access_type"] == "offline"
+    else:
+        assert "code_verifier" not in sent and "code_challenge" not in seen
+
+
+def test_google_scope_unticked_is_rejected():
+    with pytest.raises(oauth.OAuthError, match="not granted"):
+        login("google", body={"refresh_token": "r1", "scope": "openid"})
 
 
 @pytest.mark.parametrize("reply, message", [
@@ -114,7 +124,7 @@ def test_init_sets_up_everything(tmp_path):
     (vault / ".obsidian").mkdir(parents=True)
     config = tmp_path / "config"
     logins = []
-    code = run_init(config, ask=scripted(str(vault), "y", "whoop-id", "y", "", "n"),
+    code = run_init(config, ask=scripted(str(vault), "y", "whoop-id", "y", "", "", "n"),
                     ask_secret=scripted("whoop-secret"),
                     login=lambda key, cid, secret, port: logins.append((key, cid, secret)))
     assert code == 0
@@ -123,7 +133,7 @@ def test_init_sets_up_everything(tmp_path):
     assert stat.S_IMODE(os.stat(config / ".env").st_mode) == 0o600
     assert "[habits]" in (config / "config.toml").read_text()
     assert "homebase_render" in (vault / "Templates" / "Home Base startup.md").read_text()
-    assert logins == [("whoop", "whoop-id", "whoop-secret")]  # Strava skipped
+    assert logins == [("whoop", "whoop-id", "whoop-secret")]  # Strava and Google skipped
 
 
 def test_init_keeps_existing_files(tmp_path):
@@ -134,7 +144,7 @@ def test_init_keeps_existing_files(tmp_path):
     config = tmp_path / "config"
     config.mkdir()
     (config / "config.toml").write_text("# mine")
-    assert run_init(config, vault_arg=str(vault), ask=scripted("", "", "n"), ask_secret=scripted(),
+    assert run_init(config, vault_arg=str(vault), ask=scripted("", "", "", "n"), ask_secret=scripted(),
                     login=None) == 0
     assert (config / "config.toml").read_text() == "# mine"
     assert (vault / "Templates" / "Home Base startup.md").read_text() == "mine"
@@ -153,7 +163,7 @@ def test_init_turns_on_the_briefing(tmp_path):
     vault = tmp_path / "vault"
     (vault / ".obsidian").mkdir(parents=True)
     config = tmp_path / "config"
-    assert run_init(config, vault_arg=str(vault), ask=scripted("n", "", "", "y"),
+    assert run_init(config, vault_arg=str(vault), ask=scripted("n", "", "", "", "y"),
                     ask_secret=scripted("sk-test"), login=None) == 0
     assert "ANTHROPIC_API_KEY='sk-test'" in (config / ".env").read_text()
     toml = (config / "config.toml").read_text()

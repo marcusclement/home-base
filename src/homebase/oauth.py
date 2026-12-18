@@ -9,6 +9,8 @@ Each user registers their own developer app, so the client ID and secret are the
 Nothing here prints a secret or a token.
 """
 
+import base64
+import hashlib
 import secrets
 import threading
 import webbrowser
@@ -33,6 +35,8 @@ class Provider:
     token_url: str
     scope: str
     state_chars: int = 32
+    pkce: bool = False  # proof key: the code is useless without a secret only this run knows
+    extra: tuple[tuple[str, str], ...] = ()  # more authorize parameters
 
 
 PROVIDERS = {
@@ -46,6 +50,14 @@ PROVIDERS = {
         "Strava", "https://www.strava.com/oauth/authorize", "https://www.strava.com/oauth/token",
         "read,activity:read_all",
     ),
+    "google": Provider(
+        "Google Calendar", "https://accounts.google.com/o/oauth2/v2/auth",
+        "https://oauth2.googleapis.com/token",
+        "https://www.googleapis.com/auth/calendar.readonly",
+        pkce=True,
+        # offline: return a refresh token; consent: return it again on a repeat login
+        extra=(("access_type", "offline"), ("prompt", "consent")),
+    ),
 }
 
 
@@ -57,9 +69,17 @@ def redirect_uri(port: int) -> str:
     return f"http://127.0.0.1:{port}/callback"
 
 
-def authorize_url(provider: Provider, client_id: str, port: int, state: str) -> str:
+def pkce_challenge(verifier: str) -> str:
+    digest = hashlib.sha256(verifier.encode()).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+
+
+def authorize_url(provider: Provider, client_id: str, port: int, state: str,
+                  verifier: str | None = None) -> str:
     params = {"client_id": client_id, "redirect_uri": redirect_uri(port), "response_type": "code",
-              "scope": provider.scope, "state": state}
+              "scope": provider.scope, "state": state, **dict(provider.extra)}
+    if verifier:
+        params |= {"code_challenge": pkce_challenge(verifier), "code_challenge_method": "S256"}
     return f"{provider.authorize_url}?{urlencode(params)}"
 
 
@@ -118,11 +138,12 @@ def wait_for_code(port: int, state: str, timeout: float, ready: threading.Event 
 
 
 def exchange_code(provider: Provider, client: httpx.Client, client_id: str, client_secret: str,
-                  code: str, port: int) -> dict:
-    response = request(client, "POST", provider.token_url, data={
-        "grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri(port),
-        "client_id": client_id, "client_secret": client_secret,
-    })
+                  code: str, port: int, verifier: str | None = None) -> dict:
+    data = {"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri(port),
+            "client_id": client_id, "client_secret": client_secret}
+    if verifier:
+        data["code_verifier"] = verifier
+    response = request(client, "POST", provider.token_url, data=data)
     if response.status_code != 200:
         detail = response.json().get("error_description") if response.headers.get(
             "content-type", "").startswith("application/json") else None
@@ -131,6 +152,10 @@ def exchange_code(provider: Provider, client: httpx.Client, client_id: str, clie
     data = response.json()
     if not data.get("refresh_token"):
         raise OAuthError(f"{provider.name} returned no refresh token. Check the app's scopes.")
+    granted = data.get("scope")
+    if granted is not None and provider.pkce and provider.scope not in granted.split():
+        # Google lets people untick a scope on the consent page
+        raise OAuthError(f"{provider.name} access was not granted. Allow it on the consent page.")
     return data
 
 
@@ -142,12 +167,13 @@ def login(key: str, client_id: str, client_secret: str, *, port: int = DEFAULT_P
     if not client_id or not client_secret:
         raise OAuthError(f"Set the {provider.name} client ID and secret first (homebase init).")
     state = secrets.token_urlsafe(provider.state_chars)[:provider.state_chars]
-    url = authorize_url(provider, client_id, port, state)
+    verifier = secrets.token_urlsafe(64) if provider.pkce else None
+    url = authorize_url(provider, client_id, port, state, verifier)
     ready = threading.Event()
     opener = threading.Thread(target=lambda: ready.wait(5) and open_browser(url), daemon=True)
     opener.start()
     print(f"Opening {provider.name} in your browser. If it doesn't open, visit:\n{url}")
     code = wait_for_code(port, state, timeout, ready)
     with client or new_client() as c:
-        data = exchange_code(provider, c, client_id, client_secret, code, port)
+        data = exchange_code(provider, c, client_id, client_secret, code, port, verifier)
     (tokens or TokenStore()).set(key, data["refresh_token"])

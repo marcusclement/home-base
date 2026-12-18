@@ -18,3 +18,8 @@
 {"id": "sync-whoop", "prompt": "Pull my latest WHOOP data", "expect": ["sync_now"]}
 {"id": "strava-missing", "prompt": "My Strava run from this morning isn't showing up, refresh it", "expect": ["sync_now"]}
 {"id": "general-advice", "prompt": "What are some good accessory lifts to help my bench press?", "expect": []}
+{"id": "free-this-week", "prompt": "When am I free this week?", "expect": ["get_calendar"]}
+{"id": "meetings-today", "prompt": "What meetings do I have today?", "expect": ["get_today", "get_calendar"]}
+{"id": "thursday-afternoon", "prompt": "Do I have anything Thursday afternoon?", "expect": ["get_calendar", "get_today"]}
+{"id": "run-before-3pm", "prompt": "Can I fit my run in before my 3pm today?", "expect": ["get_today", "get_calendar"]}
+{"id": "refresh-calendar", "prompt": "I just added an event, refresh my calendar", "expect": ["sync_now"]}

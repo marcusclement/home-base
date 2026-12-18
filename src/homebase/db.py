@@ -89,6 +89,23 @@ class Store:
             )
         return len(rows)
 
+    def replace_window(self, source: str, kind: str, start: str, end: str,
+                       rows: list[tuple[str, str | None, dict]]) -> int:
+        """Swap every record with a day in [start, end] for rows, in one transaction.
+
+        For sources like a calendar, where an event can be deleted or moved: what the API
+        returns for the window is the whole truth, so anything not in it is gone.
+        """
+        synced = now_iso()
+        with self.conn:
+            self.conn.execute("DELETE FROM records WHERE source = ? AND kind = ? AND day BETWEEN ? AND ?",
+                              (source, kind, start, end))
+            self.conn.executemany(
+                "INSERT OR REPLACE INTO records (source, kind, id, day, data, synced_at) VALUES (?,?,?,?,?,?)",
+                [(source, kind, rid, day, json.dumps(data), synced) for rid, day, data in rows],
+            )
+        return len(rows)
+
     def latest(self, source: str, kind: str, where_json: dict | None = None) -> dict | None:
         sql = "SELECT data FROM records WHERE source = ? AND kind = ?"
         params: list = [source, kind]

@@ -43,6 +43,7 @@ class Habit:
 class Briefing:
     about: str = ""  # personal context for the briefing, e.g. training goals
     model: str = "claude-haiku-5-5"
+    include_calendar: bool = False  # send today's event titles to Claude too
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,7 @@ class Profile:
     reflections_folder: str = "Reflections"
     activities_hide: tuple[str, ...] = ()  # Strava sport types left out of Recent activities
     briefing: Briefing | None = None  # AI daily briefing, only when [briefing] is in the config
+    calendars: tuple[str, ...] = ("primary",)  # Google Calendar IDs to sync
 
     def workout_for(self, weekday: int) -> Workout:
         """weekday: 0 = Monday, like datetime.weekday()."""
@@ -139,7 +141,14 @@ def parse_profile(raw: dict, source: str = "config") -> Profile:
         b = raw["briefing"]
         if not isinstance(b, dict) or not all(isinstance(b.get(k, ""), str) for k in ("about", "model")):
             raise ConfigError(f"{source}: [briefing] takes text values: about, model")
-        briefing = Briefing(b.get("about", "").strip(), b.get("model") or Briefing.model)
+        if not isinstance(b.get("include_calendar", False), bool):
+            raise ConfigError(f"{source}: [briefing] include_calendar must be true or false")
+        briefing = Briefing(b.get("about", "").strip(), b.get("model") or Briefing.model,
+                            b.get("include_calendar", False))
+    calendars = raw.get("calendars", ["primary"])
+    if not isinstance(calendars, list) or not calendars or not all(
+            isinstance(c, str) and c for c in calendars):
+        raise ConfigError(f'{source}: calendars must be a list of calendar IDs, like ["primary"]')
     return Profile(todos, schedule, habits, goals.strip("\n"),
                    raw.get("reflections_folder", "Reflections"),
-                   tuple(raw.get("activities_hide", [])), briefing)
+                   tuple(raw.get("activities_hide", [])), briefing, tuple(calendars))

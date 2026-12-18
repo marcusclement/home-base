@@ -94,5 +94,6 @@ journal    = { type = "check", label = "📝 Journal" }
 sleep      = { type = "auto",  label = "😴 Good sleep", source = "whoop", min = 70 }
 
 [briefing]
+include_calendar = true   # send today's event titles too
 # Context for the AI daily briefing. Goals and schedule are sent automatically.
 about = "Follows a 5 day vertical jump focused split (upper, lower, push, pull, plyo) with two runs a week, and plays pickup basketball."

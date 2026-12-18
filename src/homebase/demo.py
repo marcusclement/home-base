@@ -6,7 +6,7 @@ never read or written. The data is seeded, so every demo looks the same.
 
 import random
 import tomllib
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 from homebase.db import Store
@@ -105,10 +105,38 @@ def seed(data_dir: Path, today: date | None = None) -> Path:
     store.upsert("whoop", "sleep", sleeps)
     store.upsert("whoop", "recovery", recoveries)
     store.upsert("strava", "activity", activities)
+    store.upsert("google", "event", _events(today))
     started = datetime.now().astimezone().isoformat(timespec="seconds")
-    for source in ("whoop", "strava"):
+    for source in ("whoop", "strava", "google"):
         store.log_run(source, started, 800, 0, None)
     return db_path
+
+
+DEMO_WEEK = [  # (days from today, start, end, title, location); None times = all day
+    (0, "09:00", "09:15", "Team standup", ""),
+    (0, "11:00", "12:00", "Design review", "Room 4B"),
+    (0, "15:30", "16:00", "Dentist", ""),
+    (0, "18:00", "19:30", "Pickup basketball", "Rec center"),
+    (1, "10:00", "11:00", "1:1 with manager", ""),
+    (1, None, None, "Mom's birthday", ""),
+    (2, "13:00", "14:00", "Lunch with Sam", "Cafe Lune"),
+]
+
+
+def _events(today: date) -> list[tuple[str, str, dict]]:
+    tz = datetime.now().astimezone().tzinfo
+    rows = []
+    for i, (offset, start, end, title, where) in enumerate(DEMO_WEEK):
+        day = today + timedelta(days=offset)
+        if start is None:
+            begin, finish, all_day = day.isoformat(), (day + timedelta(days=1)).isoformat(), True
+        else:
+            begin = datetime.combine(day, time.fromisoformat(start), tz).isoformat()
+            finish = datetime.combine(day, time.fromisoformat(end), tz).isoformat()
+            all_day = False
+        rows.append((f"demo:{i}", day.isoformat(), {"calendar": "primary", "title": title,
+                     "start": begin, "end": finish, "all_day": all_day, "location": where}))
+    return rows
 
 
 def _activity(rng: random.Random, day: str, sport: str, name: str) -> tuple[str, str, dict]:

@@ -4,7 +4,7 @@ Everything here returns plain dicts and lists (JSON-ready). note.py turns them i
 markdown; the web app sends them to the browser as-is.
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from homebase.db import Store
 from homebase.profile import Habit, Profile
@@ -96,6 +96,60 @@ def day_view(profile: Profile, store: Store, day: date) -> dict:
         "todos": profile.daily_todos,
         "habits": habits,
     }
+
+
+# ---- Google Calendar ----
+
+LONGEST_EVENT_DAYS = 31  # how far back to look for multi-day events still running
+
+
+def _clock(t: datetime) -> str:
+    return t.strftime("%-I:%M %p")
+
+
+def events_for(store: Store, day: date) -> list[dict]:
+    """Events on one local day: all-day ones first, then by start time."""
+    start = (day - timedelta(days=LONGEST_EVENT_DAYS)).isoformat()
+    events = []
+    for _, e in store.records_between("google", "event", start, day.isoformat()):
+        if e["all_day"]:
+            if not e["start"] <= day.isoformat() < e["end"]:
+                continue
+            events.append({"title": e["title"], "all_day": True, "time": "All day",
+                           "location": e["location"], "sort": ""})
+            continue
+        begin, end = datetime.fromisoformat(e["start"]), datetime.fromisoformat(e["end"])
+        day_start = datetime.combine(day, datetime.min.time(), begin.tzinfo)
+        if not (begin < day_start + timedelta(days=1) and end > day_start):
+            continue
+        started_today = begin >= day_start
+        ends_today = end <= day_start + timedelta(days=1)
+        if started_today and ends_today:
+            time = f"{_clock(begin)}–{_clock(end)}"
+        elif started_today:
+            time = f"From {_clock(begin)}"
+        elif ends_today:
+            time = f"Until {_clock(end)}"
+        else:
+            time = "All day"
+        events.append({"title": e["title"], "all_day": False, "time": time,
+                       "location": e["location"], "sort": begin.isoformat()})
+    events.sort(key=lambda e: e["sort"])
+    return [{k: v for k, v in e.items() if k != "sort"} for e in events]
+
+
+def calendar(store: Store, today: date, days: int) -> list[dict]:
+    """The next `days` days, today first, each with its events."""
+    out = []
+    for i in range(days):
+        d = today + timedelta(days=i)
+        out.append({"day": d.isoformat(), "label": d.strftime("%A, %B %-d"),
+                    "events": events_for(store, d)})
+    return out
+
+
+def calendar_connected(store: Store) -> bool:
+    return store.last_run("google") is not None
 
 
 # ---- WHOOP ----

@@ -32,7 +32,8 @@ Cover, in this order:
    0-33% (red) means prioritize recovery.
 2. One specific observation about recent training, such as run volume, pace or lifting
    frequency, tied to the user's goals when relevant.
-3. One concrete priority for today's scheduled workout.
+3. One concrete priority for today's scheduled workout. If calendar events are given, fit
+   the workout around them.
 
 If some data is missing, say so in a few words instead of guessing. No medical advice."""
 
@@ -67,6 +68,11 @@ def context(profile: Profile, store: Store, today: date) -> str:
     w = day["workout"]
     exercises = f" ({', '.join(w['exercises'])})" if w["exercises"] else ""
     lines.append(f"\nToday's workout: {w['name']}{exercises}")
+    # Event titles are personal, so they're only sent when the user turns this on
+    if profile.briefing and profile.briefing.include_calendar and dashboard.calendar_connected(store):
+        events = dashboard.events_for(store, today)
+        lines.append("Calendar today: " + ("; ".join(f"{e['time']} {e['title']}" for e in events)
+                                            if events else "nothing scheduled"))
 
     s = whoop["sleep"]
     if s and s["day"] == today.isoformat():

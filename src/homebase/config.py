@@ -30,6 +30,8 @@ class Settings:
     whoop_client_secret: str
     strava_client_id: str = ""
     strava_client_secret: str = ""
+    google_client_id: str = ""
+    google_client_secret: str = ""
 
     @property
     def db_path(self) -> Path:
@@ -55,4 +57,6 @@ def load_settings() -> Settings:
         whoop_client_secret=os.environ.get("WHOOP_CLIENT_SECRET", ""),
         strava_client_id=os.environ.get("STRAVA_CLIENT_ID", ""),
         strava_client_secret=os.environ.get("STRAVA_CLIENT_SECRET", ""),
+        google_client_id=os.environ.get("GOOGLE_CLIENT_ID", ""),
+        google_client_secret=os.environ.get("GOOGLE_CLIENT_SECRET", ""),
     )

@@ -18,7 +18,7 @@ from homebase.tokens import TokenStore
 
 def cmd_sync(args) -> int:
     settings = load_settings()
-    results = sync.run(settings, args.source or list(sync.SOURCES))
+    results = sync.run(settings, args.source or sync.configured(settings))
     return 0 if all(r.error is None for r in results) else 1
 
 
@@ -28,7 +28,7 @@ def cmd_render(args) -> int:
     # function arguments as environment variables): save note edits, do not rewrite it.
     save_only = args.save_only or os.environ.get("HOMEBASE_RENDER_MODE") == "save"
     if args.sync and not save_only:
-        sync.run(settings, list(sync.SOURCES))
+        sync.run(settings, sync.configured(settings))
     try:
         if save_only:
             warnings = save_edits(settings, load_profile(), Store(settings.db_path))
@@ -136,7 +136,8 @@ def cmd_login(args) -> int:
 
     settings = load_settings()
     creds = {"whoop": (settings.whoop_client_id, settings.whoop_client_secret),
-             "strava": (settings.strava_client_id, settings.strava_client_secret)}[args.provider]
+             "strava": (settings.strava_client_id, settings.strava_client_secret),
+             "google": (settings.google_client_id, settings.google_client_secret)}[args.provider]
     try:
         oauth.login(args.provider, *creds, port=args.port)
     except oauth.OAuthError as e:

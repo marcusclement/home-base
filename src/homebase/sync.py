@@ -19,6 +19,7 @@ from homebase.autocheck import apply_strava
 from homebase.config import Settings
 from homebase.db import Store, now_iso
 from homebase.profile import load_profile
+from homebase.sources import google as google_api
 from homebase.sources import strava as strava_api
 from homebase.sources.whoop import WhoopClient, default_start
 from homebase.tokens import TokenStore
@@ -82,7 +83,29 @@ def sync_strava(settings: Settings, store: Store, tokens: TokenStore) -> RunResu
     return timed("strava", store, fetch)
 
 
-SOURCES = {"whoop": sync_whoop, "strava": sync_strava}
+def sync_google(settings: Settings, store: Store, tokens: TokenStore) -> RunResult:
+    def fetch() -> int:
+        calendars = load_profile().calendars
+        with http.new_client() as client:
+            api = google_api.GoogleCalendarClient(client, settings.google_client_id,
+                                                  settings.google_client_secret, tokens)
+            api.authenticate()
+            start, end = google_api.window(datetime.now().astimezone().date())
+            rows = [r for cal in calendars for r in api.events(cal, start, end)]
+            # Only replaced after every calendar loaded, so a failure keeps the last good copy
+            return store.replace_window("google", "event", start.isoformat(), end.isoformat(), rows)
+
+    return timed("google", store, fetch)
+
+
+SOURCES = {"whoop": sync_whoop, "strava": sync_strava, "google": sync_google}
+
+
+def configured(settings: Settings) -> list[str]:
+    """Sources with a client ID set. The rest are skipped, so an unused one never warns."""
+    ids = {"whoop": settings.whoop_client_id, "strava": settings.strava_client_id,
+           "google": settings.google_client_id}
+    return [name for name in SOURCES if ids[name]]
 
 
 def run(settings: Settings, sources: list[str]) -> list[RunResult]:

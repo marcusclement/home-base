@@ -161,6 +161,22 @@ def activities_section(profile: Profile, store: Store, today: date) -> str:
     return "---\n\n## 🏅 Recent Activities\n\n" + "\n".join(lines) + "\n\n"
 
 
+def schedule_section(store: Store, today: date) -> str:
+    """Today's events from Google Calendar. Before it's connected, the Obsidian Google
+    Calendar plugin's view, which is what the note always showed."""
+    if not dashboard.calendar_connected(store):
+        return (f"```gEvent\ntype: day\ndate: {today.isoformat()}\nnavigation: true\n"
+                "height: 400\ntheme: auto\n```")
+    events = dashboard.events_for(store, today)
+    if not events:
+        return "Nothing on the calendar today."
+    lines = []
+    for e in events:
+        where = f" · {e['location']}" if e["location"] else ""
+        lines.append(f"- **{e['time']}** {e['title']}{where}")
+    return "\n".join(lines)
+
+
 def build(profile: Profile, store: Store, today: date, warnings: list[str]
           ) -> tuple[str, dict[str, tuple[int | None, str | None]]]:
     """Returns the note text and what it shows for each habit (saved as the snapshot)."""
@@ -225,13 +241,7 @@ homebase_day: {day}
 
 ## 📅 Today's Schedule
 
-```gEvent
-type: day
-date: {day}
-navigation: true
-height: 400
-theme: auto
-```
+{schedule_section(store, today)}
 
 ---
 

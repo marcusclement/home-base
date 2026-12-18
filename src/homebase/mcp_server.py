@@ -94,16 +94,18 @@ def build_server(settings: Settings | None = None, profile_loader=load_profile,
     @logged
     def get_today(day: str = "today") -> dict:
         """Get one day's plan and progress: the scheduled workout with its exercises, every
-        habit with whether it is done (meals is a count), last night's WHOOP sleep and
-        recovery, the user's goals and that day's AI briefing if one was written. day is
-        'today', 'yesterday', 'tomorrow' or
-        YYYY-MM-DD, up to 14 days ahead to see a planned workout."""
+        habit with whether it is done (meals is a count), that day's calendar events, last
+        night's WHOOP sleep and recovery, the user's goals and that day's AI briefing if one
+        was written. day is 'today', 'yesterday', 'tomorrow' or YYYY-MM-DD, up to 14 days
+        ahead to see a planned workout."""
         d = date.today() + timedelta(days=1) if day == "tomorrow" else parse_day(day)
         if d > date.today() + timedelta(days=14):
             raise ToolError("Can look at most 14 days ahead")
         p, s = profile(), store()
-        return {"day": dashboard.day_view(p, s, d), "whoop": dashboard.whoop_summary(s),
-                "goals": dashboard.goals(p), "briefing": s.get_briefing(d.isoformat())}
+        events = dashboard.events_for(s, d) if dashboard.calendar_connected(s) else None
+        return {"day": dashboard.day_view(p, s, d), "events": events,
+                "whoop": dashboard.whoop_summary(s), "goals": dashboard.goals(p),
+                "briefing": s.get_briefing(d.isoformat())}
 
     @server.tool(annotations=READ)
     @logged
@@ -136,6 +138,19 @@ def build_server(settings: Settings | None = None, profile_loader=load_profile,
             raise ToolError("days must be between 1 and 90")
         return dashboard.sleep_trend(store(), date.today(), days)
 
+    @server.tool(annotations=READ)
+    @logged
+    def get_calendar(days: int = 7) -> list[dict]:
+        """Get Google Calendar events for the next N days (1 to 8), starting today, each day
+        with its events' times, titles and locations. Use for schedule and free time
+        questions across several days, like 'when am I free this week?'."""
+        if not 1 <= days <= 8:
+            raise ToolError("days must be between 1 and 8 (the calendar syncs a week ahead)")
+        s = store()
+        if not dashboard.calendar_connected(s):
+            raise ToolError("Google Calendar isn't connected. Run: homebase auth google")
+        return dashboard.calendar(s, date.today(), days)
+
     try:
         log_doc = LOG_HABIT_DOC + habit_keys_doc(profile_loader())
     except ConfigError:
@@ -154,10 +169,11 @@ def build_server(settings: Settings | None = None, profile_loader=load_profile,
 
     @server.tool(annotations=SYNC)
     @logged
-    def sync_now(source: Literal["all", "whoop", "strava"] = "all") -> dict:
-        """Fetch the latest WHOOP and Strava data now, then update the Obsidian note. Data
-        already syncs every 3 hours, so only call when the user asks to refresh."""
-        sources = list(sync.SOURCES) if source == "all" else [source]
+    def sync_now(source: Literal["all", "whoop", "strava", "google"] = "all") -> dict:
+        """Fetch the latest WHOOP, Strava and Google Calendar data now, then update the
+        Obsidian note. Data already syncs every 3 hours, so only call when the user asks to
+        refresh."""
+        sources = sync.configured(settings) if source == "all" else [source]
         return actions.sync_now(settings, profile(), store(), sources, render_note)
 
     return server

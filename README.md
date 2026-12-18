@@ -14,6 +14,7 @@ A personal health and productivity dashboard. It syncs WHOOP and Strava data int
 flowchart LR
     whoop[WHOOP API] --> sync
     strava[Strava API] --> sync
+    gcal[Google Calendar API] --> sync
     launchd([launchd, every 3h]) -.-> sync
     sync[homebase sync] --> db[(SQLite)]
     db --> render[homebase render]
@@ -35,21 +36,22 @@ flowchart LR
 git clone https://github.com/marcusclement/home-base && cd home-base
 python3 -m venv .venv && .venv/bin/pip install -e .
 .venv/bin/homebase demo --open      # optional: try it with made-up data first
-.venv/bin/homebase init             # vault path, starter config, WHOOP and Strava login
+.venv/bin/homebase init             # vault path, starter config, WHOOP, Strava and Google login
 ```
 
 `init` walks you through everything:
 - Saves your vault path and API app credentials to `~/.config/homebase/.env`, readable only by you.
 - Writes a starter `~/.config/homebase/config.toml` for your schedule and habits. An existing one is kept.
 - Adds `Templates/Home Base startup.md` to your vault, which keeps the note up to date from Obsidian.
-- Logs you in to WHOOP and Strava in your browser. Refresh tokens go to the macOS Keychain.
+- Logs you in to WHOOP, Strava and Google Calendar in your browser. Refresh tokens go to the macOS Keychain. Skip any you don't use.
 - Prints the three Templater settings to change.
 
-WHOOP and Strava need you to register your own free developer app first, so your data goes from their API straight to your machine:
+Each source needs your own free developer app, so your data goes from its API straight to your machine:
 - **WHOOP:** create an app at [developer-dashboard.whoop.com](https://developer-dashboard.whoop.com) with the `read:sleep`, `read:recovery` and `read:cycles` scopes, and the redirect URL `http://127.0.0.1:8723/callback`.
 - **Strava:** create an app at [strava.com/settings/api](https://www.strava.com/settings/api) with `127.0.0.1` as the Authorization Callback Domain.
+- **Google Calendar (optional):** in [Google Cloud Console](https://console.cloud.google.com), create a project, enable the Google Calendar API, set up the OAuth consent screen with the `calendar.readonly` scope, and create an OAuth client of type **Desktop app**. Then set the app's publishing status to **In production**: in Testing mode Google ends your login every 7 days. Google will warn that the app is unverified when you log in, which is expected for an app only you use.
 
-To log in again later, run `homebase auth whoop` or `homebase auth strava`. Then:
+To log in again later, run `homebase auth whoop`, `strava` or `google`. Then:
 
 ```bash
 homebase sync && homebase render    # first note
@@ -88,6 +90,19 @@ New Strava activities check off habits whose `strava_types` or `strava_keywords`
 
 A habit named after a workout kind (`lift`, `run`) only counts as missed on days scheduled for it. `optional = true` habits never count as missed.
 
+## Google Calendar
+
+Syncs events from yesterday through a week ahead, read-only. Each sync replaces that whole window, so deleted and moved events disappear. Declined and cancelled events are left out. Times are shown in your Mac's time zone.
+
+- **Note:** the "📅 Today's Schedule" section lists today's events. Until Google is connected, it keeps the Obsidian Google Calendar plugin's `gEvent` view.
+- **Web dashboard:** a Schedule card.
+- **Claude:** `get_today` includes the day's events, and `get_calendar` covers the week.
+- **Briefing:** event titles are only sent to Claude if you set `include_calendar = true` under `[briefing]`.
+
+```toml
+calendars = ["primary", "you@example.com"]   # optional, default ["primary"]
+```
+
 ## Web dashboard
 
 `homebase serve --open` starts it on `127.0.0.1` only, since it has no login. Other websites cannot drive it through your browser: requests must carry a localhost `Host` header (blocks DNS rebinding) and writes must be JSON (blocks cross-site form posts).
@@ -114,12 +129,13 @@ Lets Claude answer questions like "how has my sleep been this week?" or log "add
 
 | Tool | Kind | What it does |
 |---|---|---|
-| `get_today` | read | Workout, habits, last night's sleep and goals for a day |
+| `get_today` | read | Workout, habits, calendar events, last night's sleep and goals for a day |
 | `get_habit_history` | read | 28-day grid with streaks |
 | `get_recent_activities` | read | Strava activities, optional sport filter |
 | `get_sleep_trend` | read | Sleep and recovery per night |
+| `get_calendar` | read | Google Calendar events for the next 1 to 8 days |
 | `log_habit` | write | Same validation as the CLI and web app, then re-renders the note |
-| `sync_now` | write | Fetch WHOOP and Strava now |
+| `sync_now` | write | Fetch WHOOP, Strava and Google Calendar now |
 
 Write tools are marked with MCP tool annotations, so clients ask before running them. Every call is logged to `~/.local/share/homebase/logs/mcp.jsonl`.
 

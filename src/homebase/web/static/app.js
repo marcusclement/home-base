@@ -78,6 +78,7 @@ function render() {
   renderActivities();
   renderGoals();
   renderBriefing();
+  renderSchedule();
 }
 
 function renderBriefing() {
@@ -184,6 +185,16 @@ function renderActivities() {
       <span>${esc(a.name)}<div class="sub">${shortDay(a.day)}${stravaLink(a.id)}</div></span>
       <span class="right">${fmtDur(a.moving_s)}${a.miles ? `<br>${a.miles.toFixed(2)} mi` : ""}${a.pace_s_per_mi ? `<br>${fmtPace(a.pace_s_per_mi)}` : ""}</span>
     </li>`).join("") : `<li class="empty">No activities in the last 7 days.</li>`;
+}
+
+function renderSchedule() {
+  const events = state.calendar;
+  $("schedule-card").hidden = events === null;  // null: Google Calendar isn't connected
+  if (events === null) return;
+  $("schedule").innerHTML = events.length ? events.map((e) => `
+    <li><span class="time">${esc(e.time)}</span>
+      <span>${esc(e.title)}${e.location ? `<div class="sub">${esc(e.location)}</div>` : ""}</span>
+    </li>`).join("") : `<li class="empty">Nothing on the calendar.</li>`;
 }
 
 function renderGoals() {
