@@ -120,6 +120,32 @@ def cmd_set_token(args) -> int:
     return 0
 
 
+def cmd_login(args) -> int:
+    from homebase import oauth
+
+    settings = load_settings()
+    creds = {"whoop": (settings.whoop_client_id, settings.whoop_client_secret),
+             "strava": (settings.strava_client_id, settings.strava_client_secret)}[args.provider]
+    try:
+        oauth.login(args.provider, *creds, port=args.port)
+    except oauth.OAuthError as e:
+        print(f"Login failed: {e}", file=sys.stderr)
+        return 1
+    print(f"Connected {oauth.PROVIDERS[args.provider].name}. The refresh token is in your Keychain.")
+    return 0
+
+
+def cmd_init(args) -> int:
+    from homebase.config import CONFIG_DIR
+    from homebase.init import run_init
+
+    try:
+        return run_init(CONFIG_DIR, vault_arg=args.vault, port=args.port)
+    except (KeyboardInterrupt, EOFError):
+        print("\nStopped. Run homebase init again to pick up where you left off.")
+        return 1
+
+
 def cmd_config(args) -> int:
     try:
         profile = load_profile()
@@ -209,6 +235,16 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_status)
 
     auth = sub.add_parser("auth", help="Manage API credentials").add_subparsers(dest="auth_cmd", required=True)
+    for provider in ("whoop", "strava"):
+        p = auth.add_parser(provider, help=f"Log in to {provider.title()} in your browser")
+        p.add_argument("--port", type=int, default=8723, help="Local port for the login redirect")
+        p.set_defaults(func=cmd_login, provider=provider)
+
+    p = sub.add_parser("init", help="First-time setup: vault, config and logins")
+    p.add_argument("--vault", help="Path to your Obsidian vault (asked if left out)")
+    p.add_argument("--port", type=int, default=8723, help="Local port for the login redirect")
+    p.set_defaults(func=cmd_init)
+
     p = auth.add_parser("set-token", help="Store a refresh token in the keychain")
     p.add_argument("provider", choices=list(sync.SOURCES))
     p.set_defaults(func=cmd_set_token)

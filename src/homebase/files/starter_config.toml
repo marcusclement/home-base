@@ -1,0 +1,22 @@
+# Your Home Base config. Edit freely, then run `homebase config` to check it.
+# Habit types: check (a checkbox), count (a +1 counter), text (a note), auto (from an API).
+
+daily_todos = []
+goals = "> - [ ] Write your first goal here"
+activities_hide = ["Walk"]
+
+[schedule]
+monday    = { kind = "lift", name = "🏋️ Upper", exercises = ["Bench Press · 3 × 5", "Rows · 3 × 8"] }
+tuesday   = { kind = "lift", name = "🦵 Lower", exercises = ["Squat · 3 × 5", "Romanian Deadlift · 3 × 8"] }
+wednesday = { kind = "run",  name = "🏃 Run" }
+thursday  = { kind = "lift", name = "🏋️ Upper" }
+friday    = { kind = "lift", name = "🦵 Lower" }
+saturday  = { kind = "run",  name = "🏃 Long run" }
+
+[habits]
+lift     = { type = "check", label = "💪 Lift", strava_types = ["WeightTraining"] }
+run      = { type = "check", label = "🏃 Run", strava_types = ["Run", "TrailRun", "VirtualRun"] }
+mobility = { type = "check", label = "🧘 Mobility", optional = true, strava_types = ["Yoga"] }
+meals    = { type = "count", label = "🥗 Whole food meals" }
+journal  = { type = "check", label = "📝 Journal" }
+sleep    = { type = "auto", source = "whoop", min = 70, label = "😴 Good sleep" }

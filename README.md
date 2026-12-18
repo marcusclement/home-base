@@ -32,14 +32,28 @@ flowchart LR
 ## Setup
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
-mkdir -p ~/.config/homebase
-cp .env.example ~/.config/homebase/.env                  # vault path and API credentials
-cp examples/config.example.toml ~/.config/homebase/config.toml
-homebase auth set-token whoop                            # paste your WHOOP refresh token
-homebase auth set-token strava                           # and your Strava one
-homebase sync && homebase render
-homebase schedule install                                # background sync every 3 hours
+git clone https://github.com/marcusclement/home-base && cd home-base
+python3 -m venv .venv && .venv/bin/pip install -e .
+.venv/bin/homebase demo --open      # optional: try it with made-up data first
+.venv/bin/homebase init             # vault path, starter config, WHOOP and Strava login
+```
+
+`init` walks you through everything:
+- Saves your vault path and API app credentials to `~/.config/homebase/.env`, readable only by you.
+- Writes a starter `~/.config/homebase/config.toml` for your schedule and habits. An existing one is kept.
+- Adds `Templates/Home Base startup.md` to your vault, which keeps the note up to date from Obsidian.
+- Logs you in to WHOOP and Strava in your browser. Refresh tokens go to the macOS Keychain.
+- Prints the three Templater settings to change.
+
+WHOOP and Strava need you to register your own free developer app first, so your data goes from their API straight to your machine:
+- **WHOOP:** create an app at [developer-dashboard.whoop.com](https://developer-dashboard.whoop.com) with the `read:sleep`, `read:recovery` and `read:cycles` scopes, and the redirect URL `http://127.0.0.1:8723/callback`.
+- **Strava:** create an app at [strava.com/settings/api](https://www.strava.com/settings/api) with `127.0.0.1` as the Authorization Callback Domain.
+
+To log in again later, run `homebase auth whoop` or `homebase auth strava`. Then:
+
+```bash
+homebase sync && homebase render    # first note
+homebase schedule install           # background sync every 3 hours (macOS)
 ```
 
 ## Commands
@@ -50,6 +64,8 @@ homebase schedule install                                # background sync every
 | `homebase render [--sync]` | Save your note entries, then write today's note |
 | `homebase render --save-only` | Save note entries without rewriting the note |
 | `homebase serve [--open]` | Web dashboard on 127.0.0.1:8765 |
+| `homebase init` | First-time setup: vault, config, Obsidian template, logins |
+| `homebase auth whoop` / `strava` | Log in in your browser and store the refresh token in the Keychain |
 | `homebase demo [--open]` | Dashboard with made-up data on 127.0.0.1:8766. Touches nothing real |
 | `homebase mcp` | MCP server over stdio, for Claude Code and Claude Desktop |
 | `homebase log meals +1` | Log a habit: `true`/`false`, a number, `+N`, or text |
