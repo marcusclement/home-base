@@ -24,7 +24,8 @@ def _delay(attempt: int, response: httpx.Response | None) -> float:
     return random.uniform(0, min(BASE_DELAY * 2**attempt, MAX_DELAY))
 
 
-def request(client: httpx.Client, method: str, url: str, sleep=time.sleep, **kwargs) -> httpx.Response:
+def request(client: httpx.Client, method: str, url: str, sleep=None, **kwargs) -> httpx.Response:
+    sleep = sleep or time.sleep  # looked up at call time so tests can patch it
     last_error: Exception | None = None
     for attempt in range(MAX_ATTEMPTS):
         response = None

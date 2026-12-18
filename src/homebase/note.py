@@ -172,6 +172,37 @@ def whoop_block(store: Store) -> str:
     return whoop_section(sleep, recovery, day, error=error)
 
 
+SPORT_EMOJI = {"Run": "🏃", "TrailRun": "🏃", "VirtualRun": "🏃", "WeightTraining": "🏋️",
+               "Basketball": "🏀", "Walk": "🚶", "Hike": "🥾", "Ride": "🚴", "Yoga": "🧘", "Swim": "🏊"}
+ACTIVITY_DAYS = 7
+
+
+def _duration(seconds: int) -> str:
+    h, m = seconds // 3600, (seconds % 3600) // 60
+    return f"{h}h {m}m" if h else f"{m}m"
+
+
+def activities_section(profile: Profile, store: Store, today: date) -> str:
+    start = (today - timedelta(days=ACTIVITY_DAYS - 1)).isoformat()
+    rows = [a for _, a in store.records_between("strava", "activity", start, today.isoformat())
+            if a.get("sport_type") not in profile.activities_hide]
+    if not rows:
+        return ""
+    lines = ["| Day | Activity | Time | Distance | Pace |", "| --- | --- | --- | --- | --- |"]
+    for a in sorted(rows, key=lambda a: a.get("start_date_local", ""), reverse=True):
+        day = date.fromisoformat(a["start_date_local"][:10]).strftime("%a %-m/%-d")
+        sport = a.get("sport_type", "")
+        meters, secs = a.get("distance") or 0, a.get("moving_time") or 0
+        miles = meters / 1609.344
+        dist = f"{miles:.2f} mi" if meters else ""
+        pace = ""
+        if miles > 0.1 and "Run" in sport:
+            p = secs / miles
+            pace = f"{int(p // 60)}:{int(p % 60):02d} /mi"
+        lines.append(f"| {day} | {SPORT_EMOJI.get(sport, '•')} {a.get('name', sport)} | {_duration(secs)} | {dist} | {pace} |")
+    return "---\n\n## 🏅 Recent Activities\n\n" + "\n".join(lines) + "\n\n"
+
+
 def build(profile: Profile, store: Store, today: date, warnings: list[str]
           ) -> tuple[str, dict[str, tuple[int | None, str | None]]]:
     """Returns the note text and what it shows for each habit (saved as the snapshot)."""
@@ -243,7 +274,7 @@ theme: auto
 
 {whoop_block(store)}
 
----
+{activities_section(profile, store, today)}---
 
 ## ✅ Today
 

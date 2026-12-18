@@ -35,6 +35,8 @@ class Habit:
     optional: bool = False  # a day without it is not a miss
     source: str | None = None  # for type "auto", e.g. "whoop"
     min: float | None = None  # for type "auto": threshold that counts as done
+    strava_types: tuple[str, ...] = ()  # check habits: Strava sport types that check it off
+    strava_keywords: tuple[str, ...] = ()  # ...or words in the activity name (case ignored)
 
 
 @dataclass(frozen=True)
@@ -44,6 +46,7 @@ class Profile:
     habits: list[Habit] = field(default_factory=list)
     goals: str = ""  # markdown, shown as-is in the Goals section
     reflections_folder: str = "Reflections"
+    activities_hide: tuple[str, ...] = ()  # Strava sport types left out of Recent activities
 
     def workout_for(self, weekday: int) -> Workout:
         """weekday: 0 = Monday, like datetime.weekday()."""
@@ -112,11 +115,18 @@ def parse_profile(raw: dict, source: str = "config") -> Profile:
             raise ConfigError(f"{source}: habits.{key}.type must be one of {sorted(HABIT_TYPES)}")
         if htype == "auto" and not entry.get("source"):
             raise ConfigError(f"{source}: habits.{key} is type auto but has no source")
+        for field_name in ("strava_types", "strava_keywords"):
+            value = entry.get(field_name, [])
+            if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                raise ConfigError(f"{source}: habits.{key}.{field_name} must be a list of strings")
         habits.append(Habit(key, htype, entry.get("label", key.replace("_", " ").title()),
-                            bool(entry.get("optional", False)), entry.get("source"), entry.get("min")))
+                            bool(entry.get("optional", False)), entry.get("source"), entry.get("min"),
+                            tuple(entry.get("strava_types", [])),
+                            tuple(k.lower() for k in entry.get("strava_keywords", []))))
 
     goals = raw.get("goals", "")
     if not isinstance(goals, str):
         raise ConfigError(f"{source}: goals must be a string (use triple quotes for markdown)")
     return Profile(todos, schedule, habits, goals.strip("\n"),
-                   raw.get("reflections_folder", "Reflections"))
+                   raw.get("reflections_folder", "Reflections"),
+                   tuple(raw.get("activities_hide", [])))

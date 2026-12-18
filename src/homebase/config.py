@@ -28,6 +28,8 @@ class Settings:
     data_dir: Path
     whoop_client_id: str
     whoop_client_secret: str
+    strava_client_id: str = ""
+    strava_client_secret: str = ""
 
     @property
     def db_path(self) -> Path:
@@ -51,4 +53,6 @@ def load_settings() -> Settings:
         data_dir=DATA_DIR,
         whoop_client_id=os.environ.get("WHOOP_CLIENT_ID", ""),
         whoop_client_secret=os.environ.get("WHOOP_CLIENT_SECRET", ""),
+        strava_client_id=os.environ.get("STRAVA_CLIENT_ID", ""),
+        strava_client_secret=os.environ.get("STRAVA_CLIENT_SECRET", ""),
     )

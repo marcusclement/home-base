@@ -1,11 +1,11 @@
 # Home Base
 
-A personal health and productivity dashboard. It syncs WHOOP data (Strava and Google Calendar next) into a local database, tracks daily habits, and writes a daily note into an Obsidian vault. A local web app and an MCP server for Claude are in progress.
+A personal health and productivity dashboard. It syncs WHOOP and Strava data (Google Calendar next) into a local database, tracks daily habits, and writes a daily note into an Obsidian vault. A local web app and an MCP server for Claude are in progress.
 
 ## How it works
 
 ```
-WHOOP API ─► homebase sync ─► SQLite (~/.local/share/homebase)
+WHOOP, Strava ─► homebase sync ─► SQLite (~/.local/share/homebase)
                                  │
 Obsidian note ◄─ homebase render ┘   reads your checkboxes first, then writes today's note
 ```
@@ -22,6 +22,7 @@ mkdir -p ~/.config/homebase
 cp .env.example ~/.config/homebase/.env                  # vault path and API credentials
 cp examples/config.example.toml ~/.config/homebase/config.toml
 homebase auth set-token whoop                            # paste your WHOOP refresh token
+homebase auth set-token strava                           # and your Strava one
 homebase sync && homebase render
 homebase schedule install                                # background sync every 3 hours
 ```
@@ -46,6 +47,8 @@ homebase schedule install                                # background sync every
 | `count` | A list of checkboxes; always one spare | Whole food meals |
 | `text` | Its own section, also saved to `Reflections/YYYY-MM-DD.md` | Daily reflection |
 | `auto` | Filled from a data source | Good sleep from WHOOP |
+
+New Strava activities check off habits whose `strava_types` or `strava_keywords` match, once per activity, so unchecking in the note sticks.
 
 A habit named after a workout kind (`lift`, `run`) only counts as missed on days scheduled for it. `optional = true` habits never count as missed.
 

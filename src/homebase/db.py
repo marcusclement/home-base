@@ -90,6 +90,15 @@ class Store:
         row = self.conn.execute(sql + " ORDER BY day DESC, synced_at DESC LIMIT 1", params).fetchone()
         return json.loads(row["data"]) if row else None
 
+    def existing_ids(self, source: str, kind: str, ids: list[str]) -> set[str]:
+        if not ids:
+            return set()
+        marks = ",".join("?" * len(ids))
+        rows = self.conn.execute(
+            f"SELECT id FROM records WHERE source = ? AND kind = ? AND id IN ({marks})", [source, kind, *ids]
+        )
+        return {r["id"] for r in rows}
+
     def get(self, source: str, kind: str, rid: str) -> dict | None:
         row = self.conn.execute(
             "SELECT data FROM records WHERE source = ? AND kind = ? AND id = ?", (source, kind, rid)

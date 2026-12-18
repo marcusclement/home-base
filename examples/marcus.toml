@@ -11,6 +11,9 @@ goals = """
 > - [ ] Dunk a basketball
 """
 
+# Strava sport types left out of the Recent Activities table
+activities_hide = ["Walk"]
+
 # 5 Day Vertical Training Split (UL/PPL)
 [schedule.monday]
 kind = "lift"
@@ -79,11 +82,13 @@ name = "🏃 Run (Cardio)"
 
 # Types: check (done or not), count (check off as many as you want), text, auto (from a data source).
 # optional = true means a day without it is not counted as a miss.
+# strava_types / strava_keywords: a new Strava activity of that type, or with that word in its
+# name, checks the habit off for that day.
 [habits]
 project    = { type = "check", label = "💻 1 hour project time" }
-lift       = { type = "check", label = "💪 Lift" }
-run        = { type = "check", label = "🏃 Run" }
-mobility   = { type = "check", label = "🧘 Mobility", optional = true }
+lift       = { type = "check", label = "💪 Lift", strava_types = ["WeightTraining"] }
+run        = { type = "check", label = "🏃 Run", strava_types = ["Run", "TrailRun", "VirtualRun"] }
+mobility   = { type = "check", label = "🧘 Mobility", optional = true, strava_types = ["Yoga", "Pilates"], strava_keywords = ["mobility", "stretch"] }
 meals      = { type = "count", label = "🥗 Whole food meals" }
 journal    = { type = "check", label = "📝 Journal" }
 sleep      = { type = "auto",  label = "😴 Good sleep", source = "whoop", min = 70 }

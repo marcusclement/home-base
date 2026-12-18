@@ -8,7 +8,7 @@ wednesday = { kind = "run",  name = "Easy run" }
 friday    = { kind = "lift", name = "Full body" }
 
 [habits]
-lift       = { type = "check", label = "Lift" }
-run        = { type = "check", label = "Run" }
+lift       = { type = "check", label = "Lift", strava_types = ["WeightTraining"] }
+run        = { type = "check", label = "Run", strava_types = ["Run", "TrailRun"] }
 water      = { type = "count", label = "Glasses of water" }
 reflection = { type = "text",  label = "Reflection" }
